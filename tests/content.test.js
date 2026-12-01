@@ -391,7 +391,7 @@ test("a quiz may show a ticket picture that unlocks with the code", () => {
 });
 
 test("a door may give the prize", () => {
-  const prize = { image: "images/door-24/cinema-ticket.svg", code: "123", text: "Grattis!" };
+  const prize = { image: "images/door-24/cinema-ticket.svg", text: "Grattis!" };
   assert.deepEqual(validateDoor({ ...quizDoor(), reward: { prize } }), []);
   assert.equal(validateDoor({ ...quizDoor(), reward: { prize: { image: "images/x.svg" } } }).length, 1);
 });
