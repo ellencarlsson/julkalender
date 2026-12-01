@@ -29,6 +29,7 @@ import { createLeaderboard } from "./leaderboard.js";
 import { renderSideQuests } from "./sidequest-view.js";
 import { readSideQuests } from "./sidequests.js";
 import { createShell, hideLevelUp, showTestDoor } from "./ui.js";
+import { closeHintPopoversOnOutsideTap } from "./task-ui.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -222,6 +223,7 @@ async function signIn() {
   }
 }
 
+closeHintPopoversOnOutsideTap();
 element("sign-in-button").addEventListener("click", signIn);
 element("sign-out-button").addEventListener("click", () => signOut(auth));
 onAuthStateChanged(auth, (user) => {
