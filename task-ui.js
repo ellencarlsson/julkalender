@@ -65,3 +65,15 @@ export function photoSentControls(card, done, save) {
   label.append(checkbox, text);
   return [label];
 }
+
+/**
+ * Closes open chokladboll pop-ups when the player taps anywhere outside them. Listens on pointerdown in the
+ * capture phase, before any click handler can replace the tapped button; the chokladboll buttons keep toggling.
+ */
+export function closeHintPopoversOnOutsideTap() {
+  document.addEventListener("pointerdown", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest(".hint-popover") || target?.closest("button")?.querySelector(".cb-icon")) return;
+    document.querySelectorAll(".hint-popover:not([hidden])").forEach((popover) => (popover.hidden = true));
+  }, true);
+}
