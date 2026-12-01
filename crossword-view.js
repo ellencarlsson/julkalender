@@ -309,9 +309,10 @@ function onLamp(ctx) {
   const clue = selectedClue(ctx);
   if (!clue) return showLampNote(ctx, LAMP_MESSAGES.noWord);
   if (correctWordIds(ctx.cells, ctx.entries, [clue]).length > 0) return showLampNote(ctx, LAMP_MESSAGES.alreadyRight);
+  if (clue.hint) return onLampTip(ctx, clue);
   if ((ctx.progress.hintBalance?.() ?? 0) < 1) return showLampNote(ctx, LAMP_MESSAGES.noPoints);
   showLampNote(ctx, "");
-  ctx.pendingClue = clue;
+  ctx.onConfirm = () => revealSelected(ctx, clue);
   ctx.confirmText.textContent = `Vill du använda en chokladboll för ${clueName(clue)}: ”${clue.text}”?`;
   ctx.confirm.hidden = false;
 }
@@ -344,19 +345,37 @@ function askForTip(ctx, clue) {
   if ((ctx.progress.hintBalance?.() ?? 0) < 1) return box.replaceChildren(createElement("p", null, LAMP_MESSAGES.noPoints));
   box.replaceChildren(
     createElement("p", null, TIP_QUESTION),
-    confirmButton("Ja", "hint-yes", () => buyTip(ctx, clue, box)),
+    confirmButton("Ja", "hint-yes", () => buyTip(ctx, clue)),
     confirmButton("Nej", "hint-no", () => box.replaceChildren()),
   );
 }
 
-async function buyTip(ctx, clue, box) {
+/** Returns whether the tip was paid for; the tip then also shows under its clue in the list. */
+async function buyTip(ctx, clue) {
+  const box = ctx.tipBoxes.get(clue);
   box.querySelectorAll("button").forEach((button) => (button.disabled = true));
   try {
     await ctx.progress.useHint(tipKey(ctx, clue));
     box.replaceChildren(tipText(clue));
+    return true;
   } catch {
     box.replaceChildren(createElement("p", null, LAMP_MESSAGES.failed));
+    return false;
   }
+}
+
+/** A clue with a tip makes the chokladboll give that tip instead of the whole word. */
+function onLampTip(ctx, clue) {
+  const showTip = () => showLampNote(ctx, `Ledtråd: ${clue.hint}`);
+  if (isTipPaid(ctx, clue)) return showTip();
+  if ((ctx.progress.hintBalance?.() ?? 0) < 1) return showLampNote(ctx, LAMP_MESSAGES.noPoints);
+  showLampNote(ctx, "");
+  ctx.onConfirm = async () => {
+    ctx.confirm.hidden = true;
+    if (await buyTip(ctx, clue)) showTip();
+  };
+  ctx.confirmText.textContent = TIP_QUESTION;
+  ctx.confirm.hidden = false;
 }
 
 function confirmButton(text, className, onClick) {
@@ -370,13 +389,13 @@ function createLamp(ctx) {
   const lamp = createElement("button", "cw-lamp");
   lamp.type = "button";
   lamp.append(chokladbollIcon());
-  lamp.setAttribute("aria-label", "Använd en ledtråd för det markerade ordet (kostar 1 chokladboll)");
+  lamp.setAttribute("aria-label", "Få en ledtråd till det markerade ordet (kostar 1 chokladboll)");
   lamp.addEventListener("click", () => onLamp(ctx));
   ctx.confirm = Object.assign(createElement("div", "cw-confirm hint-popover"), { hidden: true });
   ctx.confirmText = createElement("p");
   ctx.confirm.append(
     ctx.confirmText,
-    confirmButton("Ja", "hint-yes", () => revealSelected(ctx, ctx.pendingClue)),
+    confirmButton("Ja", "hint-yes", () => ctx.onConfirm?.()),
     confirmButton("Nej", "hint-no", () => (ctx.confirm.hidden = true)),
   );
   ctx.lampNote = Object.assign(createElement("p", "cw-lamp-note hint-popover"), { hidden: true });
