@@ -1,9 +1,9 @@
 /** "Använd ledtråd" for matching tasks: choose a card, then one chokladboll pairs it with its right partner. */
-import { chokladbollIcon, paragraph } from "./task-ui.js";
+import { CHOKLADBOLL_QUESTION, chokladbollIcon, paragraph } from "./task-ui.js";
 
 const MESSAGES = {
   choose: "Tryck först på en karaktär och sedan på chokladbollen, så paras den ihop rätt.",
-  ask: "Vill du att den paras ihop rätt? Det kostar 1 chokladboll.",
+  ask: CHOKLADBOLL_QUESTION,
   noPoints: "Du har ätit upp alla chokladbollar 😭 Klara fler sidequests för att samla fler.",
   failed: "Kunde inte använda ledtråden. Försök igen.",
 };

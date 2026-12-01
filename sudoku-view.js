@@ -7,12 +7,12 @@ import {
   conflicts, decodeNotes, digitProgress, decodeRows, eliminateNotes, emptyNotes, encodeNotes, encodeRows, isSolved, parseGrid, peers,
   pickHintCells, SIZE,
 } from "./lib/sudoku.js";
-import { chokladbollIcon, doneState, paragraph } from "./task-ui.js";
+import { CHOKLADBOLL_QUESTION, chokladbollIcon, doneState, paragraph } from "./task-ui.js";
 
 const SAVE_DELAY_MS = 600;
 const HINT_CELLS = 3;
 const MESSAGES = {
-  ask: `Vill du använda en chokladboll för att fylla i ${HINT_CELLS} rutor?`,
+  ask: CHOKLADBOLL_QUESTION,
   noPoints: "Du har ätit upp alla chokladbollar 😭 Klara fler sidequests för att samla fler.",
   full: "Alla rutor är redan ifyllda.",
   failed: "Kunde inte använda chokladbollen. Försök igen.",
