@@ -2378,7 +2378,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font-weight: normal;
 }
 
-/* All 11 boxes on one row, shrinking to fit narrow phones. */
+/* All 16 boxes on one row, shrinking to fit narrow phones. */
 .code-boxes {
   display: flex;
   justify-content: center;
@@ -2398,7 +2398,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   border: 2px solid var(--cream);
   border-radius: 0.35rem;
   font-family: var(--hand-font);
-  font-size: clamp(1.1rem, 5vw, 2rem);
+  font-size: clamp(0.9rem, 4vw, 2rem);
 }
 
 .code-box--missing {

@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseContentFiles, toDoorDocument, toFinalDocument, toSideQuestDocument, validateDoor, validateFinal } from "../tools/content.js";
+import { CODE_LENGTH } from "../lib/rewards.js";
 
 const quizDoor = (overrides = {}) => ({
   door: 1,
@@ -323,7 +324,7 @@ test("door rewards: a code digit with its position and/or an item", () => {
   assert.equal(validateDoor(door({ item: { name: "Popcorn", image: "popcorn.webp" } })).length, 1);
   assert.equal(validateDoor(door({ digit: "7" })).length, 1);
   assert.equal(validateDoor(door({ digit: "77", position: 3 })).length, 1);
-  assert.equal(validateDoor(door({ digit: "7", position: 12 })).length, 1);
+  assert.equal(validateDoor(door({ digit: "7", position: CODE_LENGTH + 1 })).length, 1);
   assert.equal(validateDoor(door({})).length, 1);
   assert.deepEqual(validateDoor(door({ clue: "code-title" })), []);
   assert.equal(validateDoor(door({ clue: "code-middle" })).length, 1);
