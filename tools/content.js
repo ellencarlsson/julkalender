@@ -109,6 +109,7 @@ function validateClue(clue, index, cells) {
   if (!Number.isInteger(clue.number) || clue.number < 1) errors.push(`${where}.number must be a positive integer`);
   if (!DIRECTIONS.includes(clue.direction)) errors.push(`${where}.direction must be "across" or "down"`);
   if (!isNonEmptyString(clue.text)) errors.push(`${where}.text must be a non-empty string`);
+  if (clue.hint !== undefined && !isNonEmptyString(clue.hint)) errors.push(`${where}.hint must be a non-empty string`);
   const cell = cells[clue.row]?.[clue.col];
   if (!Number.isInteger(clue.row) || !Number.isInteger(clue.col) || cell === undefined || cell === BLOCK || cell === SPACE) {
     errors.push(`${where}: row/col must point at a letter cell in grid`);

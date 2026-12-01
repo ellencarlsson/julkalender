@@ -19,7 +19,7 @@ import {
   wordAt,
   wordId,
 } from "./lib/crossword.js";
-import { wordKey } from "./lib/progress.js";
+import { clueHintKey, wordKey } from "./lib/progress.js";
 import { chokladbollIcon } from "./task-ui.js";
 
 const SAVE_DELAY_MS = 800;
@@ -217,6 +217,7 @@ function createClueButton(ctx, clue) {
     ctx.direction = clue.direction;
     const cells = letterCellsOfWord(ctx.cells, clue);
     moveFocus(ctx, cells.find((cell) => !ctx.lockedCells.has(cellKey(...cell))) ?? cells[0]);
+    askForTip(ctx, clue);
   });
   ctx.clueButtons.push(button);
   return button;
@@ -229,7 +230,7 @@ function createClueGroup(ctx, direction) {
   const list = createElement("ol", "cw-clue-list");
   for (const clue of clues) {
     const item = createElement("li");
-    item.append(createClueButton(ctx, clue));
+    item.append(createClueButton(ctx, clue), createTipBox(ctx, clue));
     list.append(item);
   }
   group.append(createElement("h4", null, DIRECTION_LABELS[direction]), list);
@@ -315,6 +316,49 @@ function onLamp(ctx) {
   ctx.confirm.hidden = false;
 }
 
+const TIP_QUESTION = "Vill du äta upp en chokladboll och få en ledtråd?";
+const tipKey = (ctx, clue) => clueHintKey(ctx.key, wordId(clue));
+const isTipPaid = (ctx, clue) => Boolean(ctx.progress.isWordRevealed?.(tipKey(ctx, clue)));
+const tipText = (clue) => createElement("p", "cw-clue-tip-text", `Ledtråd: ${clue.hint}`);
+
+/** The box under a clue in the list: its tip once paid for, otherwise empty until the clue is clicked. */
+function createTipBox(ctx, clue) {
+  const box = createElement("div", "cw-clue-tip");
+  box.setAttribute("role", "status");
+  if (clue.hint && isTipPaid(ctx, clue)) box.append(tipText(clue));
+  ctx.tipBoxes.set(clue, box);
+  return box;
+}
+
+/** Only one question shows at a time; paid tips stay. */
+function closeTipQuestions(ctx) {
+  ctx.tipBoxes.forEach((box, clue) => isTipPaid(ctx, clue) || box.replaceChildren());
+}
+
+/** Clicking a clue that has a tip asks whether to eat a chokladboll for it. */
+function askForTip(ctx, clue) {
+  if (!clue.hint || ctx.solved || isTipPaid(ctx, clue)) return;
+  closeTipQuestions(ctx);
+  if (correctWordIds(ctx.cells, ctx.entries, [clue]).length > 0) return;
+  const box = ctx.tipBoxes.get(clue);
+  if ((ctx.progress.hintBalance?.() ?? 0) < 1) return box.replaceChildren(createElement("p", null, LAMP_MESSAGES.noPoints));
+  box.replaceChildren(
+    createElement("p", null, TIP_QUESTION),
+    confirmButton("Ja", "hint-yes", () => buyTip(ctx, clue, box)),
+    confirmButton("Nej", "hint-no", () => box.replaceChildren()),
+  );
+}
+
+async function buyTip(ctx, clue, box) {
+  box.querySelectorAll("button").forEach((button) => (button.disabled = true));
+  try {
+    await ctx.progress.useHint(tipKey(ctx, clue));
+    box.replaceChildren(tipText(clue));
+  } catch {
+    box.replaceChildren(createElement("p", null, LAMP_MESSAGES.failed));
+  }
+}
+
 function confirmButton(text, className, onClick) {
   const button = createElement("button", `small ${className}`, text);
   button.type = "button";
@@ -355,6 +399,7 @@ function createContext({ task, key, progress, card }) {
     task, key, progress, card, cells, solved, entries: filled, numbers, lockedCells,
     inputs: new Map(),
     clueButtons: [],
+    tipBoxes: new Map(),
     pendingWords: new Set(),
     direction: ACROSS,
   };
