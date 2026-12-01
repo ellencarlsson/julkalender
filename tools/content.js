@@ -384,7 +384,7 @@ function rewardErrors(reward) {
   }
   if (reward.clue !== undefined && !CLUES.includes(reward.clue)) errors.push(`reward.clue must be one of ${CLUES.join(", ")}`);
   if (reward.prize !== undefined && !(isPrize(reward.prize) && IMAGE_PATH.test(reward.prize.image))) {
-    errors.push('reward.prize must be { "image": "images/...", "code": "...", "text": "..." }');
+    errors.push('reward.prize must be { "image": "images/...", "text": "..." }');
   }
   const gives = hasDigit || [reward.item, reward.clue, reward.prize].some((part) => part !== undefined);
   if (!gives) errors.push("reward must have a digit, an item, a clue or a prize");

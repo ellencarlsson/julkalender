@@ -34,7 +34,6 @@ function showPrize(prize) {
   element("backpack-prize").hidden = !prize;
   if (!prize) return;
   element("prize-image").src = prize.image;
-  element("prize-code").textContent = prize.code;
   element("prize-text").textContent = prize.text;
 }
 
