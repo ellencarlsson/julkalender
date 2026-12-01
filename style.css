@@ -1424,6 +1424,23 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font-style: normal;
 }
 
+/* The tip of the selected clue sits right under it. */
+#view-door .cw-clue-tip:not(:empty) {
+  margin: 0.25rem 0 0.5rem;
+}
+
+#view-door .cw-clue-tip-text {
+  margin: 0;
+  font-family: var(--hand-font);
+  font-size: 1.2rem;
+  font-style: italic;
+}
+
+#view-door .cw-clue-tip-button {
+  font-family: var(--hand-font);
+  font-size: 1.1rem;
+}
+
 #view-door .cw-cell input {
   border-radius: 2px;
   box-shadow: inset 0 0 0 1.5px rgba(58, 39, 22, 0.55);

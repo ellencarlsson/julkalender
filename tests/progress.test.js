@@ -1,7 +1,7 @@
 /** Tests for progress keys and parsing the users/{uid} document. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHALLENGE_DONE_LABEL, QUIZ_DONE_LABEL, QUIZ_WRONG_LABEL, PHOTO_SENT_LABEL, completedTaskSet, correctWordSet, savedCrosswords, taskKey, wordKey } from "../lib/progress.js";
+import { CHALLENGE_DONE_LABEL, QUIZ_DONE_LABEL, QUIZ_WRONG_LABEL, PHOTO_SENT_LABEL, completedTaskSet, correctWordSet, savedCrosswords, taskKey, wordKey, clueHintKey } from "../lib/progress.js";
 
 test("task keys include the door so equal task ids in different doors differ", () => {
   assert.equal(taskKey(3, "baka"), "3-baka");
@@ -45,4 +45,8 @@ test("correct words are read from correctWords and malformed entries ignored", (
   assert.deepEqual([...correctWordSet({ correctWords: ["5-kors|across-0-0", 3] })], ["5-kors|across-0-0"]);
   assert.equal(correctWordSet(null).size, 0);
   assert.equal(correctWordSet({ correctWords: "x" }).size, 0);
+});
+
+test("a crossword clue tip is stored under its word key", () => {
+  assert.equal(clueHintKey("2-korsord", "across-1-8"), "2-korsord|across-1-8|hint");
 });

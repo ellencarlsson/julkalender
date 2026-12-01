@@ -447,3 +447,9 @@ test("a matching pair hint is true or false", () => {
   assert.deepEqual(validateDoor(hintDoor(true)), []);
   assert.match(validateDoor(hintDoor("ja")).join(), /pairHint must be/);
 });
+
+test("a crossword clue may have a tip, which must be text", () => {
+  const clue = { number: 1, direction: "across", row: 0, col: 0, text: "Högtid" };
+  assert.deepEqual(validateDoor(crosswordDoor(["JUL", "A#U", "GÅS"], [{ ...clue, hint: "Firas i december" }])), []);
+  assert.match(validateDoor(crosswordDoor(["JUL", "A#U", "GÅS"], [{ ...clue, hint: "" }])).join(), /hint/);
+});
