@@ -1,7 +1,7 @@
 /** Tests for collecting backpack rewards from completed doors. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CODE_LENGTH, codeRewardLines, collectRewards, isPrize } from "../lib/rewards.js";
+import { CODE_LENGTH, FIRST_HALF, codeRewardLines, collectRewards, isPrize } from "../lib/rewards.js";
 
 const POPCORN = { name: "Popcorn", image: "images/items/popcorn.webp" };
 const DRICKA = { name: "Dricka", image: "images/items/dricka.webp" };
@@ -17,7 +17,7 @@ test("only completed doors give their digit and item", () => {
 });
 
 test("doors without a reward or with a broken one give nothing", () => {
-  const doors = [[1, door(undefined)], [2, door({ digit: "12", position: 1 })], [3, door({ digit: "5", position: 12 })]];
+  const doors = [[1, door(undefined)], [2, door({ digit: "12", position: 1 })], [3, door({ digit: "5", position: CODE_LENGTH + 1 })]];
   const { code, items } = collectRewards(doors, progressWith("1-a", "2-a", "3-a"));
   assert.ok(code.every((digit) => digit === null));
   assert.deepEqual(items, []);
@@ -55,7 +55,7 @@ test("a completed prize door gives the prize", () => {
 
 test("a door's code reward is told as short lines", () => {
   assert.deepEqual(codeRewardLines({ clue: "code-title" }), ["Hemlig kod"]);
-  assert.deepEqual(codeRewardLines({ clue: "code-start" }), ["Kodrutor 1-6"]);
+  assert.deepEqual(codeRewardLines({ clue: "code-start" }), ["Kodrutor 1-8"]);
   assert.deepEqual(codeRewardLines({ digit: "9", position: 3 }), ["Kodsiffra 9"]);
   assert.deepEqual(codeRewardLines({ item: { name: "Popcorn", emoji: "x" } }), []);
   assert.deepEqual(codeRewardLines(undefined), []);
@@ -64,4 +64,9 @@ test("a door's code reward is told as short lines", () => {
 test("the prize carries no code, so the ticket never shows one", () => {
   assert.equal(isPrize({ image: "images/door-24/cinema-ticket.svg", text: "Grattis!" }), true);
   assert.equal(isPrize({ image: "images/door-24/cinema-ticket.svg", code: "123" }), false);
+});
+
+test("the code has the 16 digits of the gift card, split 8 and 8", () => {
+  assert.equal(CODE_LENGTH, 16);
+  assert.equal(FIRST_HALF, 8);
 });
