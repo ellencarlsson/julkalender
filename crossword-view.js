@@ -123,7 +123,6 @@ function highlight(ctx, row, col) {
   const clue = clueForWord(ctx, word);
   ctx.clueButtons.forEach((button) => button.toggleAttribute("aria-current", button.clue === clue));
   ctx.currentClue.textContent = clue ? `${clue.number} ${DIRECTION_LABELS[clue.direction]}: ${clue.text}` : "";
-  showClueTip(ctx, clue);
 }
 
 function focusCell(ctx, input, row, col) {
@@ -218,6 +217,7 @@ function createClueButton(ctx, clue) {
     ctx.direction = clue.direction;
     const cells = letterCellsOfWord(ctx.cells, clue);
     moveFocus(ctx, cells.find((cell) => !ctx.lockedCells.has(cellKey(...cell))) ?? cells[0]);
+    askForTip(ctx, clue);
   });
   ctx.clueButtons.push(button);
   return button;
@@ -230,7 +230,7 @@ function createClueGroup(ctx, direction) {
   const list = createElement("ol", "cw-clue-list");
   for (const clue of clues) {
     const item = createElement("li");
-    item.append(createClueButton(ctx, clue));
+    item.append(createClueButton(ctx, clue), createTipBox(ctx, clue));
     list.append(item);
   }
   group.append(createElement("h4", null, DIRECTION_LABELS[direction]), list);
@@ -311,45 +311,51 @@ function onLamp(ctx) {
   if (correctWordIds(ctx.cells, ctx.entries, [clue]).length > 0) return showLampNote(ctx, LAMP_MESSAGES.alreadyRight);
   if ((ctx.progress.hintBalance?.() ?? 0) < 1) return showLampNote(ctx, LAMP_MESSAGES.noPoints);
   showLampNote(ctx, "");
-  ctx.onConfirm = () => revealSelected(ctx, clue);
+  ctx.pendingClue = clue;
   ctx.confirmText.textContent = `Vill du använda en chokladboll för ${clueName(clue)}: ”${clue.text}”?`;
   ctx.confirm.hidden = false;
 }
 
+const TIP_QUESTION = "Vill du äta upp en chokladboll och få en ledtråd?";
 const tipKey = (ctx, clue) => clueHintKey(ctx.key, wordId(clue));
+const isTipPaid = (ctx, clue) => Boolean(ctx.progress.isWordRevealed?.(tipKey(ctx, clue)));
+const tipText = (clue) => createElement("p", "cw-clue-tip-text", `Ledtråd: ${clue.hint}`);
 
-/** The tip of the selected clue: its text once paid for, otherwise a button that costs one chokladboll. */
-function showClueTip(ctx, clue) {
-  if (!clue?.hint) return ctx.clueTip.replaceChildren();
-  if (ctx.progress.isWordRevealed?.(tipKey(ctx, clue))) {
-    return ctx.clueTip.replaceChildren(createElement("p", "cw-clue-tip-text", `Tips: ${clue.hint}`));
-  }
-  if (ctx.solved) return ctx.clueTip.replaceChildren();
-  const button = createElement("button", "small cw-clue-tip-button", "Visa tips (1 chokladboll)");
-  button.type = "button";
-  button.addEventListener("click", () => askForTip(ctx, clue));
-  ctx.clueTip.replaceChildren(button);
+/** The box under a clue in the list: its tip once paid for, otherwise empty until the clue is clicked. */
+function createTipBox(ctx, clue) {
+  const box = createElement("div", "cw-clue-tip");
+  box.setAttribute("role", "status");
+  if (clue.hint && isTipPaid(ctx, clue)) box.append(tipText(clue));
+  ctx.tipBoxes.set(clue, box);
+  return box;
 }
 
+/** Only one question shows at a time; paid tips stay. */
+function closeTipQuestions(ctx) {
+  ctx.tipBoxes.forEach((box, clue) => isTipPaid(ctx, clue) || box.replaceChildren());
+}
+
+/** Clicking a clue that has a tip asks whether to eat a chokladboll for it. */
 function askForTip(ctx, clue) {
-  if ((ctx.progress.hintBalance?.() ?? 0) < 1) return showLampNote(ctx, LAMP_MESSAGES.noPoints);
-  showLampNote(ctx, "");
-  ctx.onConfirm = () => buyTip(ctx, clue);
-  ctx.confirmText.textContent = `Vill du använda en chokladboll för tipset till ${clueName(clue)}?`;
-  ctx.confirm.hidden = false;
+  if (!clue.hint || ctx.solved || isTipPaid(ctx, clue)) return;
+  closeTipQuestions(ctx);
+  if (correctWordIds(ctx.cells, ctx.entries, [clue]).length > 0) return;
+  const box = ctx.tipBoxes.get(clue);
+  if ((ctx.progress.hintBalance?.() ?? 0) < 1) return box.replaceChildren(createElement("p", null, LAMP_MESSAGES.noPoints));
+  box.replaceChildren(
+    createElement("p", null, TIP_QUESTION),
+    confirmButton("Ja", "hint-yes", () => buyTip(ctx, clue, box)),
+    confirmButton("Nej", "hint-no", () => box.replaceChildren()),
+  );
 }
 
-async function buyTip(ctx, clue) {
-  ctx.confirm.hidden = true;
-  if (ctx.revealing) return;
-  ctx.revealing = true;
+async function buyTip(ctx, clue, box) {
+  box.querySelectorAll("button").forEach((button) => (button.disabled = true));
   try {
     await ctx.progress.useHint(tipKey(ctx, clue));
-    showClueTip(ctx, clue);
+    box.replaceChildren(tipText(clue));
   } catch {
-    showLampNote(ctx, LAMP_MESSAGES.failed);
-  } finally {
-    ctx.revealing = false;
+    box.replaceChildren(createElement("p", null, LAMP_MESSAGES.failed));
   }
 }
 
@@ -370,7 +376,7 @@ function createLamp(ctx) {
   ctx.confirmText = createElement("p");
   ctx.confirm.append(
     ctx.confirmText,
-    confirmButton("Ja", "hint-yes", () => ctx.onConfirm?.()),
+    confirmButton("Ja", "hint-yes", () => revealSelected(ctx, ctx.pendingClue)),
     confirmButton("Nej", "hint-no", () => (ctx.confirm.hidden = true)),
   );
   ctx.lampNote = Object.assign(createElement("p", "cw-lamp-note hint-popover"), { hidden: true });
@@ -393,6 +399,7 @@ function createContext({ task, key, progress, card }) {
     task, key, progress, card, cells, solved, entries: filled, numbers, lockedCells,
     inputs: new Map(),
     clueButtons: [],
+    tipBoxes: new Map(),
     pendingWords: new Set(),
     direction: ACROSS,
   };
@@ -413,7 +420,6 @@ export function createCrossword(options) {
   liveViews.set(options.key, ctx);
   ctx.root = createElement("div", "cw");
   ctx.currentClue = createElement("p", "cw-current-clue");
-  ctx.clueTip = createElement("div", "cw-clue-tip");
   const toolbar = createElement("div", "cw-toolbar");
   toolbar.append(ctx.currentClue, ...createLamp(ctx));
   ctx.status = createElement("p", "task-status", ctx.solved ? "Korsordet är löst!" : "");
@@ -421,7 +427,7 @@ export function createCrossword(options) {
   const clues = createElement("div", "cw-clues");
   clues.append(...createClueGroup(ctx, ACROSS), ...createClueGroup(ctx, DOWN));
   const tip = ctx.solved ? [] : [createElement("p", "cw-tip", "Tips: När ett ord ger XP är det rätt.")];
-  ctx.root.append(toolbar, ctx.clueTip, ...tip, createGrid(ctx), clues, ctx.status);
+  ctx.root.append(toolbar, ...tip, createGrid(ctx), clues, ctx.status);
   ctx.root.classList.toggle("cw--solved", ctx.solved);
   flushWhenHidden(ctx);
   return ctx.root;
