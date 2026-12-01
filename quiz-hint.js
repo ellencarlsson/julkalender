@@ -1,9 +1,9 @@
 /** "Använd ledtråd" for quiz tasks: one chokladboll (hint point) reveals the task's hint text for good. */
 import { quizHintKey } from "./lib/quiz.js";
-import { chokladbollIcon, paragraph } from "./task-ui.js";
+import { CHOKLADBOLL_QUESTION, chokladbollIcon, paragraph } from "./task-ui.js";
 
 const HINT_MESSAGES = {
-  ask: "Vill du använda en ledtråd? Det kostar 1 chokladboll.",
+  ask: CHOKLADBOLL_QUESTION,
   noPoints: "Du har ätit upp alla chokladbollar 😭 Klara fler sidequests för att samla fler.",
   failed: "Kunde inte använda ledtråden. Försök igen.",
 };

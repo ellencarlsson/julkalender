@@ -1,6 +1,9 @@
 /** Small building blocks shared by the task views. */
 import { PHOTO_SENT_LABEL } from "./lib/progress.js";
 
+/** Asked before every chokladboll is spent, whatever kind of help it gives. */
+export const CHOKLADBOLL_QUESTION = "Vill du äta upp en chokladboll och få en ledtråd?";
+
 /** The chokladboll picture used for hint points (collected from side quests, spent on hints). */
 export function chokladbollIcon() {
   const icon = Object.assign(document.createElement("img"), { src: "./images/theme/chokladboll.webp", alt: "", className: "cb-icon" });

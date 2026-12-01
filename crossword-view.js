@@ -20,7 +20,7 @@ import {
   wordId,
 } from "./lib/crossword.js";
 import { clueHintKey, wordKey } from "./lib/progress.js";
-import { chokladbollIcon } from "./task-ui.js";
+import { CHOKLADBOLL_QUESTION, chokladbollIcon } from "./task-ui.js";
 
 const SAVE_DELAY_MS = 800;
 /** The crossword view currently shown for each task, so a re-render or reset can deal with its pending save. */
@@ -285,7 +285,6 @@ function showLampNote(ctx, text) {
   ctx.lampNote.hidden = !text;
 }
 
-const clueName = (clue) => `${clue.number} ${DIRECTION_LABELS[clue.direction].toLocaleLowerCase("sv-SE")}`;
 
 async function revealSelected(ctx, clue) {
   ctx.confirm.hidden = true;
@@ -313,11 +312,10 @@ function onLamp(ctx) {
   if ((ctx.progress.hintBalance?.() ?? 0) < 1) return showLampNote(ctx, LAMP_MESSAGES.noPoints);
   showLampNote(ctx, "");
   ctx.onConfirm = () => revealSelected(ctx, clue);
-  ctx.confirmText.textContent = `Vill du använda en chokladboll för ${clueName(clue)}: ”${clue.text}”?`;
+  ctx.confirmText.textContent = CHOKLADBOLL_QUESTION;
   ctx.confirm.hidden = false;
 }
 
-const TIP_QUESTION = "Vill du äta upp en chokladboll och få en ledtråd?";
 const tipKey = (ctx, clue) => clueHintKey(ctx.key, wordId(clue));
 const isTipPaid = (ctx, clue) => Boolean(ctx.progress.isWordRevealed?.(tipKey(ctx, clue)));
 const tipText = (clue) => createElement("p", "cw-clue-tip-text", `Ledtråd: ${clue.hint}`);
@@ -344,7 +342,7 @@ function askForTip(ctx, clue) {
   const box = ctx.tipBoxes.get(clue);
   if ((ctx.progress.hintBalance?.() ?? 0) < 1) return box.replaceChildren(createElement("p", null, LAMP_MESSAGES.noPoints));
   box.replaceChildren(
-    createElement("p", null, TIP_QUESTION),
+    createElement("p", null, CHOKLADBOLL_QUESTION),
     confirmButton("Ja", "hint-yes", () => buyTip(ctx, clue)),
     confirmButton("Nej", "hint-no", () => box.replaceChildren()),
   );
@@ -374,7 +372,7 @@ function onLampTip(ctx, clue) {
     ctx.confirm.hidden = true;
     if (await buyTip(ctx, clue)) showTip();
   };
-  ctx.confirmText.textContent = TIP_QUESTION;
+  ctx.confirmText.textContent = CHOKLADBOLL_QUESTION;
   ctx.confirm.hidden = false;
 }
 
