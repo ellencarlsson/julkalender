@@ -4298,6 +4298,11 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font-size: 1.2rem;
 }
 
+.piano-break {
+  flex-basis: 100%;
+  height: 0;
+}
+
 .piano-step--done {
   border-style: solid;
   background: rgba(58, 39, 22, 0.12);

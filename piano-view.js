@@ -1,9 +1,9 @@
 /** Piano for a quiz: keys A-L (or tapping the keys) play notes; playing the melody right plays it back in rhythm. */
-import { PIANO_KEYS, keyForNote, melodyTimeline, noteForKey, noteFrequency, pressNote } from "./lib/piano.js";
+import { PIANO_KEYS, keyForNote, melodyNotes, melodyTimeline, noteForKey, noteFrequency, pressNote } from "./lib/piano.js";
 
 const MESSAGES = {
   start: "Tryck på tangenterna i den här ordningen:",
-  wrong: "Fel ton, börja om!",
+  wrong: "Fel ton, försök igen!",
   done: "Snyggt spelat! Lyssna nu, vilken låt är det?",
 };
 const PLAYBACK_DELAY_S = 0.4;
@@ -84,9 +84,12 @@ function listenToKeyboard(ctx) {
 }
 
 function createContext(piano) {
-  const ctx = { piano, notes: piano.notes.map((entry) => entry.note), index: 0, done: false, keys: new Map() };
+  const ctx = { piano, notes: melodyNotes(piano), index: 0, done: false, keys: new Map() };
   ctx.root = element("div", "piano");
   ctx.steps = ctx.notes.map((note) => element("li", "piano-step", keyForNote(note).toUpperCase()));
+  // A rest starts a new line of keys, one line per phrase of the song.
+  ctx.stepRows = piano.notes.map((entry) => (entry.note ? ctx.steps.shift() : element("li", "piano-break")));
+  ctx.steps = ctx.stepRows.filter((item) => item.classList.contains("piano-step"));
   ctx.status = element("p", "piano-status");
   ctx.status.setAttribute("role", "status");
   ctx.replay = Object.assign(element("button", "small piano-replay", "Spela igen"), { type: "button", hidden: true });
@@ -98,14 +101,14 @@ function createContext(piano) {
  * Builds the piano of a quiz.
  *
  * Args:
- *   piano: { tempo, notes: [{ note, beats }] } with white notes G4-A5.
+ *   piano: { tempo, notes: [{ note, beats } | { rest }] } with white notes G4-A5.
  * Returns:
  *   The piano element: the keys to press, the playable keys and a status line.
  */
 export function createPiano(piano) {
   const ctx = createContext(piano);
   const steps = element("ol", "piano-steps");
-  steps.append(...ctx.steps);
+  steps.append(...ctx.stepRows);
   const keys = element("div", "piano-keys");
   keys.append(...PIANO_KEYS.map((pianoKey) => keyButton(ctx, pianoKey)));
   ctx.root.append(element("p", "piano-intro", MESSAGES.start), steps, keys, ctx.status, ctx.replay);

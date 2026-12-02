@@ -1,7 +1,7 @@
 /** Tests for the piano quiz logic. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PIANO_KEYS, keyForNote, noteForKey, noteFrequency, pressNote, melodyTimeline } from "../lib/piano.js";
+import { PIANO_KEYS, keyForNote, melodyNotes, noteForKey, noteFrequency, pressNote, melodyTimeline } from "../lib/piano.js";
 
 test("keys A to L play the white notes G4 to A5", () => {
   assert.deepEqual(PIANO_KEYS.map((key) => key.key).join(""), "asdfghjkl");
@@ -15,11 +15,17 @@ test("note frequencies follow A4 = 440 Hz", () => {
   assert.equal(Math.round(noteFrequency("C5")), 523);
 });
 
-test("playing the melody moves on with the right note and starts over with a wrong one", () => {
+test("playing the melody moves on with the right note and stays put on a wrong one", () => {
   const notes = ["F5", "F5", "E5"];
   assert.deepEqual(pressNote(notes, 0, "F5"), { index: 1, wrong: false, done: false });
   assert.deepEqual(pressNote(notes, 2, "E5"), { index: 3, wrong: false, done: true });
-  assert.deepEqual(pressNote(notes, 2, "D5"), { index: 0, wrong: true, done: false });
+  assert.deepEqual(pressNote(notes, 2, "D5"), { index: 2, wrong: true, done: false });
+});
+
+test("rests are pauses: left out of the keys to press, kept in the playback", () => {
+  const piano = { tempo: 60, notes: [{ note: "F5", beats: 1 }, { rest: 2 }, { note: "E5", beats: 1 }] };
+  assert.deepEqual(melodyNotes(piano), ["F5", "E5"]);
+  assert.deepEqual(melodyTimeline(piano), [{ note: "F5", start: 0, length: 1 }, { note: "E5", start: 3, length: 1 }]);
 });
 
 test("the playback timeline turns beats into seconds at the tempo", () => {
