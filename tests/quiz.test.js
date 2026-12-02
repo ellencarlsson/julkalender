@@ -1,7 +1,7 @@
 /** Tests for quiz answer checking and code-word quiz helpers. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { codeWordLength, isCorrectAnswer, isTimeInRange, normalizeAnswer, parseTime, quizHintKey } from "../lib/quiz.js";
+import { codeWordLength, isCorrectAnswer, isTimeInRange, normalizeAnswer, parseTime, quizHintKey, quizHintSteps } from "../lib/quiz.js";
 
 test("answers ignore case, outer spaces and repeated spaces", () => {
   assert.equal(normalizeAnswer("  Harry   POTTER \n"), "harry potter");
@@ -65,4 +65,17 @@ test("a time answer is right anywhere inside its range", () => {
   assert.equal(isTimeInRange("1:10", range), false);
   assert.equal(isTimeInRange("2", range), false);
   assert.equal(isTimeInRange("", range), false);
+});
+
+test("a quiz hint is one step that costs one chokladboll and shows the text", () => {
+  assert.deepEqual(quizHintSteps({ hint: "x" }, "3-kod"), [{ keys: ["3-kod|hint"], reveals: "text" }]);
+});
+
+test("hidden masses come first for one chokladboll, then the text for two", () => {
+  assert.deepEqual(quizHintSteps({ hideMass: true, hint: "x" }, "3-kod"), [
+    { keys: ["3-kod|hint"], reveals: "mass" },
+    { keys: ["3-kod|hint2-1", "3-kod|hint2-2"], reveals: "text" },
+  ]);
+  assert.deepEqual(quizHintSteps({ hideMass: true }, "3-kod"), [{ keys: ["3-kod|hint"], reveals: "mass" }]);
+  assert.deepEqual(quizHintSteps({}, "3-kod"), []);
 });
