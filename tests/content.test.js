@@ -469,3 +469,16 @@ test("a quiz may have a piano melody and several hints", () => {
   assert.match(validateDoor(quizDoor({ hints: [] })).join(), /hints/);
   assert.match(validateDoor(quizDoor({ hints: ["a"], hint: "b" })).join(), /hints/);
 });
+
+test("a piano melody may have rests but needs at least one note", () => {
+  const note = { note: "F5", beats: 1 };
+  assert.deepEqual(validateDoor(quizDoor({ piano: { tempo: 120, notes: [note, { rest: 1.5 }, note] } })), []);
+  assert.match(validateDoor(quizDoor({ piano: { tempo: 120, notes: [{ rest: 1 }] } })).join(), /piano/);
+  assert.match(validateDoor(quizDoor({ piano: { tempo: 120, notes: [note, { rest: 0 }] } })).join(), /piano/);
+});
+
+test("a piano melody may have chords under it", () => {
+  const notes = [{ note: "F5", beats: 1 }];
+  assert.deepEqual(validateDoor(quizDoor({ piano: { tempo: 120, notes, chords: [{ chord: "Am", beats: 4 }] } })), []);
+  assert.match(validateDoor(quizDoor({ piano: { tempo: 120, notes, chords: [{ chord: "H7", beats: 4 }] } })).join(), /chords/);
+});
