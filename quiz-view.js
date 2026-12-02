@@ -3,6 +3,7 @@ import { XP_PER_LEVEL } from "./lib/level.js";
 import { QUIZ_DONE_LABEL, QUIZ_WRONG_LABEL } from "./lib/progress.js";
 import { codeWordLength, isCorrectAnswer, isTimeInRange, quizHintKey } from "./lib/quiz.js";
 import { createPeriodicTiles, tilesAnswer } from "./periodic-tiles.js";
+import { createPiano } from "./piano-view.js";
 import { createQuizHint } from "./quiz-hint.js";
 import { paragraph } from "./task-ui.js";
 
@@ -178,5 +179,5 @@ export function createQuiz({ task, key, progress, card, xp }) {
   });
   if (task.tiles) checkWhenFilled(ctx);
   const hint = createQuizHint({ task, key, progress, onReveal: () => field.classList.remove("pt-hide-mass") });
-  return hint ? [hint, form] : [form];
+  return [hint, task.piano ? createPiano(task.piano) : null, form].filter(Boolean);
 }

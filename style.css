@@ -4263,3 +4263,78 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 .task-image[src*="images/door-8/mr-bean"] {
   max-width: 9rem;
 }
+
+/* Piano quiz (#306): the keys to press in order, then a row of white keys to play them on. */
+.piano {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.piano-intro,
+.piano-status {
+  margin: 0;
+  font-family: var(--hand-font);
+  font-size: 1.2rem;
+}
+
+.piano-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.piano-step {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2.2rem;
+  border: 2px dashed rgba(58, 39, 22, 0.5);
+  border-radius: 0.3rem;
+  font-family: var(--hand-font);
+  font-size: 1.2rem;
+}
+
+.piano-step--done {
+  border-style: solid;
+  background: rgba(58, 39, 22, 0.12);
+}
+
+.piano-keys {
+  display: flex;
+  gap: 0.15rem;
+  max-width: 32rem;
+}
+
+.piano-key {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+  height: clamp(6rem, 22vw, 9rem);
+  padding: 0 0 0.4rem;
+  border: 2px solid #3a2716;
+  border-radius: 0 0 0.4rem 0.4rem;
+  background: rgba(255, 248, 232, 0.55);
+  color: #3a2716;
+  font-family: var(--hand-font);
+  touch-action: manipulation;
+}
+
+.piano-key-name {
+  font-size: 1.1rem;
+}
+
+.piano-key-letter {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.piano-replay {
+  justify-self: start;
+}

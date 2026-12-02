@@ -2,6 +2,7 @@
 import { DOOR_COUNT, isValidDoor } from "../lib/unlock-time.js";
 import { CLUES, CODE_LENGTH, isCodePosition, isDigit, isPrize } from "../lib/rewards.js";
 import { isValidSolution, parseGrid } from "../lib/sudoku.js";
+import { isPianoNote } from "../lib/piano.js";
 import { findWord, gridLetters } from "../lib/wordsearch.js";
 
 const BLOCK = "#";
@@ -57,6 +58,23 @@ function exampleTableErrors(task) {
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const validTimeRange = (range) => isPlainObject(range) && TIME.test(range.from) && TIME.test(range.to) && range.from <= range.to;
 
+const isPositive = (value) => typeof value === "number" && value > 0;
+const validPiano = (piano) =>
+  isPlainObject(piano) && isPositive(piano.tempo) && Array.isArray(piano.notes) && piano.notes.length > 0 &&
+  piano.notes.every((entry) => isPlainObject(entry) && isPianoNote(entry.note) && isPositive(entry.beats));
+
+/** Extra quiz parts: a piano melody to play and several hints bought in order. */
+function quizExtraErrors(task) {
+  const errors = [];
+  if (task.piano !== undefined && !validPiano(task.piano)) {
+    errors.push('piano must be { "tempo": 120, "notes": [{ "note": "F5", "beats": 1 }] } with white notes G4-A5');
+  }
+  if (task.hints !== undefined && (!isNonEmptyStringList(task.hints) || task.hint !== undefined)) {
+    errors.push("hints must be a non-empty list of texts, and not together with hint");
+  }
+  return errors;
+}
+
 function validateQuiz(task) {
   const errors = [];
   // A tile sum is the question itself, so the question text may be left out then.
@@ -72,6 +90,7 @@ function validateQuiz(task) {
   if (task.solvedImage !== undefined && !IMAGE_PATH.test(task.solvedImage)) errors.push("solvedImage must be a path like images/name.jpg");
   if (task.timeRange !== undefined && !validTimeRange(task.timeRange)) errors.push('timeRange must be { "from": "HH:MM", "to": "HH:MM" } with from before to');
   if (task.examples !== undefined) errors.push(...exampleErrors(task.examples));
+  errors.push(...quizExtraErrors(task));
   if (task.examplesTable !== undefined) errors.push(...exampleTableErrors(task));
   for (const field of ["submitLabel", "solvedAlt", "formula"]) {
     if (task[field] !== undefined && !isNonEmptyString(task[field])) errors.push(`${field} must be a non-empty string`);

@@ -1,0 +1,114 @@
+/** Piano for a quiz: keys A-L (or tapping the keys) play notes; playing the melody right plays it back in rhythm. */
+import { PIANO_KEYS, keyForNote, melodyTimeline, noteForKey, noteFrequency, pressNote } from "./lib/piano.js";
+
+const MESSAGES = {
+  start: "Tryck på tangenterna i den här ordningen:",
+  wrong: "Fel ton, börja om!",
+  done: "Snyggt spelat! Lyssna nu, vilken låt är det?",
+};
+const PLAYBACK_DELAY_S = 0.4;
+const MIN_TONE_S = 0.25;
+
+const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
+
+let audio = null;
+// Browsers only allow sound after a tap or key press, so the context is made on the first note.
+const audioContext = () => (audio ??= new AudioContext());
+
+function playTone(note, start = 0, length = 0.5) {
+  const context = audioContext();
+  const at = context.currentTime + start;
+  const end = at + Math.max(length, MIN_TONE_S);
+  const oscillator = Object.assign(context.createOscillator(), { type: "triangle" });
+  oscillator.frequency.value = noteFrequency(note);
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(0.35, at + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+  oscillator.connect(gain).connect(context.destination);
+  oscillator.start(at);
+  oscillator.stop(end + 0.05);
+}
+
+function playMelody(piano) {
+  for (const { note, start, length } of melodyTimeline(piano)) playTone(note, start + PLAYBACK_DELAY_S, length);
+}
+
+function showProgress(ctx) {
+  ctx.steps.forEach((step, index) => step.classList.toggle("piano-step--done", ctx.done || index < ctx.index));
+}
+
+function finish(ctx) {
+  ctx.done = true;
+  ctx.status.textContent = MESSAGES.done;
+  ctx.replay.hidden = false;
+  playMelody(ctx.piano);
+}
+
+function onNote(ctx, note) {
+  ctx.keys.get(note)?.animate([{ background: "#e8c33a" }, { background: "" }], { duration: 250 });
+  playTone(note);
+  if (ctx.done) return;
+  const result = pressNote(ctx.notes, ctx.index, note);
+  ctx.index = result.index;
+  ctx.status.textContent = result.wrong ? MESSAGES.wrong : "";
+  showProgress(ctx);
+  if (result.done) finish(ctx);
+}
+
+function keyButton(ctx, { key, note, name }) {
+  const button = element("button", "piano-key");
+  button.type = "button";
+  button.append(element("span", "piano-key-name", name), element("span", "piano-key-letter", key.toUpperCase()));
+  button.setAttribute("aria-label", `Tangent ${key.toUpperCase()}, tonen ${name}`);
+  button.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    onNote(ctx, note);
+  });
+  ctx.keys.set(note, button);
+  return button;
+}
+
+/** Plays notes from the keyboard while the piano is shown, but never while typing in a text field. */
+function listenToKeyboard(ctx) {
+  const onKey = (event) => {
+    if (!ctx.root.isConnected) return document.removeEventListener("keydown", onKey);
+    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target instanceof Element && event.target.closest("input, textarea")) return;
+    const note = noteForKey(event.key);
+    if (!note) return;
+    event.preventDefault();
+    onNote(ctx, note);
+  };
+  document.addEventListener("keydown", onKey);
+}
+
+function createContext(piano) {
+  const ctx = { piano, notes: piano.notes.map((entry) => entry.note), index: 0, done: false, keys: new Map() };
+  ctx.root = element("div", "piano");
+  ctx.steps = ctx.notes.map((note) => element("li", "piano-step", keyForNote(note).toUpperCase()));
+  ctx.status = element("p", "piano-status");
+  ctx.status.setAttribute("role", "status");
+  ctx.replay = Object.assign(element("button", "small piano-replay", "Spela igen"), { type: "button", hidden: true });
+  ctx.replay.addEventListener("click", () => playMelody(piano));
+  return ctx;
+}
+
+/**
+ * Builds the piano of a quiz.
+ *
+ * Args:
+ *   piano: { tempo, notes: [{ note, beats }] } with white notes G4-A5.
+ * Returns:
+ *   The piano element: the keys to press, the playable keys and a status line.
+ */
+export function createPiano(piano) {
+  const ctx = createContext(piano);
+  const steps = element("ol", "piano-steps");
+  steps.append(...ctx.steps);
+  const keys = element("div", "piano-keys");
+  keys.append(...PIANO_KEYS.map((pianoKey) => keyButton(ctx, pianoKey)));
+  ctx.root.append(element("p", "piano-intro", MESSAGES.start), steps, keys, ctx.status, ctx.replay);
+  listenToKeyboard(ctx);
+  return ctx.root;
+}

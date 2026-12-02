@@ -460,3 +460,12 @@ test("tiles may hide their atomic masses until the hint is used", () => {
   assert.deepEqual(validateDoor(quizDoor({ tiles: [6, 1], hideMass: true })), []);
   assert.match(validateDoor(quizDoor({ hideMass: true })).join(), /hideMass needs tiles/);
 });
+
+test("a quiz may have a piano melody and several hints", () => {
+  const piano = { tempo: 134, notes: [{ note: "F5", beats: 0.5 }, { note: "E5", beats: 1 }] };
+  assert.deepEqual(validateDoor(quizDoor({ piano, hints: ["Katy Perry", "The One…"] })), []);
+  assert.match(validateDoor(quizDoor({ piano: { tempo: 134, notes: [{ note: "C#5", beats: 1 }] } })).join(), /piano/);
+  assert.match(validateDoor(quizDoor({ piano: { tempo: 0, notes: [{ note: "F5", beats: 1 }] } })).join(), /piano/);
+  assert.match(validateDoor(quizDoor({ hints: [] })).join(), /hints/);
+  assert.match(validateDoor(quizDoor({ hints: ["a"], hint: "b" })).join(), /hints/);
+});
