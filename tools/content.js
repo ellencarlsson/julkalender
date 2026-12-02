@@ -2,7 +2,7 @@
 import { DOOR_COUNT, isValidDoor } from "../lib/unlock-time.js";
 import { CLUES, CODE_LENGTH, isCodePosition, isDigit, isPrize } from "../lib/rewards.js";
 import { isValidSolution, parseGrid } from "../lib/sudoku.js";
-import { isPianoNote, melodyNotes } from "../lib/piano.js";
+import { isChord, isPianoNote, melodyNotes } from "../lib/piano.js";
 import { findWord, gridLetters } from "../lib/wordsearch.js";
 
 const BLOCK = "#";
@@ -63,13 +63,14 @@ const validPianoEntry = (entry) =>
   isPlainObject(entry) && (isPositive(entry.rest) || (isPianoNote(entry.note) && isPositive(entry.beats)));
 const validPiano = (piano) =>
   isPlainObject(piano) && isPositive(piano.tempo) && Array.isArray(piano.notes) &&
-  piano.notes.every(validPianoEntry) && melodyNotes(piano).length > 0;
+  piano.notes.every(validPianoEntry) && melodyNotes(piano).length > 0 &&
+  (piano.chords === undefined || (Array.isArray(piano.chords) && piano.chords.every((entry) => isChord(entry?.chord) && isPositive(entry.beats))));
 
 /** Extra quiz parts: a piano melody to play and several hints bought in order. */
 function quizExtraErrors(task) {
   const errors = [];
   if (task.piano !== undefined && !validPiano(task.piano)) {
-    errors.push('piano must be { "tempo": 120, "notes": [{ "note": "F5", "beats": 1 }, { "rest": 1 }] } with white notes G4-A5');
+    errors.push('piano must be { "tempo": 120, "notes": [{ "note": "F5", "beats": 1 }, { "rest": 1 }], "chords": [{ "chord": "C", "beats": 4 }] } with white notes G4-A5 and chords C, Dm, Em, F, G, Am');
   }
   if (task.hints !== undefined && (!isNonEmptyStringList(task.hints) || task.hint !== undefined)) {
     errors.push("hints must be a non-empty list of texts, and not together with hint");

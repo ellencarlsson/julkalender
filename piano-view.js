@@ -1,5 +1,5 @@
 /** Piano for a quiz: keys A-L (or tapping the keys) play notes; playing the melody right plays it back in rhythm. */
-import { PIANO_KEYS, keyForNote, melodyNotes, melodyTimeline, noteForKey, noteFrequency, pressNote } from "./lib/piano.js";
+import { PIANO_KEYS, accompanimentTimeline, keyForNote, melodyNotes, melodyTimeline, noteForKey, noteFrequency, pressNote } from "./lib/piano.js";
 
 const MESSAGES = {
   start: "Tryck på tangenterna i den här ordningen:",
@@ -7,7 +7,11 @@ const MESSAGES = {
   done: "Snyggt spelat! Lyssna nu, vilken låt är det?",
 };
 const PLAYBACK_DELAY_S = 0.4;
-const MIN_TONE_S = 0.25;
+const MIN_TONE_S = 0.4;
+const MELODY_VOLUME = 0.3;
+const ACCOMPANIMENT_VOLUME = 0.1;
+// A quieter sine an octave up gives the plain tone a little of a piano's brightness.
+const OVERTONE = { ratio: 2, volume: 0.3 };
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
 
@@ -15,23 +19,33 @@ let audio = null;
 // Browsers only allow sound after a tap or key press, so the context is made on the first note.
 const audioContext = () => (audio ??= new AudioContext());
 
-function playTone(note, start = 0, length = 0.5) {
+function oscillator(context, type, frequency, gain) {
+  const source = Object.assign(context.createOscillator(), { type });
+  source.frequency.value = frequency;
+  source.connect(gain);
+  return source;
+}
+
+/** A struck tone: a quick attack, then it dies away like a piano string instead of holding flat. */
+function playTone(note, start = 0, length = 0.5, volume = MELODY_VOLUME) {
   const context = audioContext();
   const at = context.currentTime + start;
-  const end = at + Math.max(length, MIN_TONE_S);
-  const oscillator = Object.assign(context.createOscillator(), { type: "triangle" });
-  oscillator.frequency.value = noteFrequency(note);
+  const end = at + Math.max(length, MIN_TONE_S) * 1.5;
   const gain = context.createGain();
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(0.35, at + 0.02);
+  gain.gain.exponentialRampToValueAtTime(volume, at + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0001, end);
-  oscillator.connect(gain).connect(context.destination);
-  oscillator.start(at);
-  oscillator.stop(end + 0.05);
+  gain.connect(context.destination);
+  const overtoneGain = context.createGain();
+  overtoneGain.gain.value = OVERTONE.volume;
+  overtoneGain.connect(gain);
+  const sources = [oscillator(context, "triangle", noteFrequency(note), gain), oscillator(context, "sine", noteFrequency(note) * OVERTONE.ratio, overtoneGain)];
+  sources.forEach((source) => (source.start(at), source.stop(end + 0.05)));
 }
 
 function playMelody(piano) {
   for (const { note, start, length } of melodyTimeline(piano)) playTone(note, start + PLAYBACK_DELAY_S, length);
+  for (const { note, start, length } of accompanimentTimeline(piano)) playTone(note, start + PLAYBACK_DELAY_S, length, ACCOMPANIMENT_VOLUME);
 }
 
 function showProgress(ctx) {

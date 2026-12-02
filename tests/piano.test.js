@@ -1,7 +1,7 @@
 /** Tests for the piano quiz logic. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PIANO_KEYS, keyForNote, melodyNotes, noteForKey, noteFrequency, pressNote, melodyTimeline } from "../lib/piano.js";
+import { PIANO_KEYS, accompanimentTimeline, isChord, keyForNote, melodyNotes, noteForKey, noteFrequency, pressNote, melodyTimeline } from "../lib/piano.js";
 
 test("keys A to L play the white notes G4 to A5", () => {
   assert.deepEqual(PIANO_KEYS.map((key) => key.key).join(""), "asdfghjkl");
@@ -31,4 +31,15 @@ test("rests are pauses: left out of the keys to press, kept in the playback", ()
 test("the playback timeline turns beats into seconds at the tempo", () => {
   const timeline = melodyTimeline({ tempo: 120, notes: [{ note: "F5", beats: 1 }, { note: "E5", beats: 0.5 }] });
   assert.deepEqual(timeline, [{ note: "F5", start: 0, length: 0.5 }, { note: "E5", start: 0.5, length: 0.25 }]);
+});
+
+test("chords play a low root and one broken-chord note per beat under the melody", () => {
+  const timeline = accompanimentTimeline({ tempo: 60, chords: [{ chord: "C", beats: 4 }, { chord: "Am", beats: 1 }] });
+  assert.deepEqual(timeline.map((entry) => [entry.note, entry.start, entry.length]), [
+    ["C3", 0, 4], ["G4", 0, 1], ["E4", 1, 1], ["C4", 2, 1], ["E4", 3, 1],
+    ["A2", 4, 1], ["A4", 4, 1],
+  ]);
+  assert.deepEqual(accompanimentTimeline({ tempo: 60, notes: [] }), []);
+  assert.equal(isChord("Am"), true);
+  assert.equal(isChord("H7"), false);
 });
