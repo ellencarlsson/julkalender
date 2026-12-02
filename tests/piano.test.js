@@ -1,7 +1,7 @@
 /** Tests for the piano quiz logic. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PIANO_KEYS, accompanimentTimeline, isChord, keyForNote, melodyNotes, noteForKey, noteFrequency, pressNote, melodyTimeline } from "../lib/piano.js";
+import { PIANO_KEYS, accompanimentTimeline, chordTones, isChord, pianoKeys, keyForNote, melodyNotes, noteForKey, noteFrequency, pressNote, melodyTimeline } from "../lib/piano.js";
 
 test("keys A to L play the white notes G4 to A5", () => {
   assert.deepEqual(PIANO_KEYS.map((key) => key.key).join(""), "asdfghjkl");
@@ -42,4 +42,17 @@ test("chords play a low root and one broken-chord note per beat under the melody
   assert.deepEqual(accompanimentTimeline({ tempo: 60, notes: [] }), []);
   assert.equal(isChord("Am"), true);
   assert.equal(isChord("H7"), false);
+});
+
+test("a song made of chords gets one key per chord it uses, in a fixed order", () => {
+  const piano = { tempo: 60, notes: [{ chord: "F", beats: 2 }, { chord: "C", beats: 1 }, { rest: 1 }, { chord: "F", beats: 1 }] };
+  assert.deepEqual(pianoKeys(piano).map((key) => [key.key, key.note, key.name]), [["a", "C", "C"], ["s", "F", "F"]]);
+  assert.deepEqual(melodyNotes(piano), ["F", "C", "F"]);
+  assert.equal(pianoKeys({ notes: [{ note: "F5", beats: 1 }] }), PIANO_KEYS);
+});
+
+test("a chord in the melody plays its low root and triad together", () => {
+  const timeline = melodyTimeline({ tempo: 60, notes: [{ chord: "C", beats: 2 }] });
+  assert.deepEqual(timeline.map((entry) => [entry.note, entry.start, entry.length]), [["C3", 0, 2], ["C4", 0, 2], ["E4", 0, 2], ["G4", 0, 2]]);
+  assert.deepEqual(chordTones("Am"), ["A2", "C4", "E4", "A4"]);
 });
