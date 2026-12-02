@@ -27,6 +27,7 @@ async function spendHint(ctx) {
   try {
     await ctx.progress.useHint(ctx.hintKey);
     ctx.revealed = true;
+    ctx.onReveal?.();
     showPopover(ctx, hintText(ctx.task));
   } catch {
     showPopover(ctx, paragraph("", HINT_MESSAGES.failed));
@@ -62,15 +63,16 @@ function hintIcon(ctx) {
  * Builds the hint area of a quiz task: the chokladboll button and its pop-up.
  *
  * Args:
- *   options: { task, key, progress } where key is the task key.
+ *   options: { task, key, progress, onReveal } where key is the task key and onReveal runs once the
+ *     hint has just been paid for.
  * Returns:
  *   The hint element, or null when the task has no hint.
  */
-export function createQuizHint({ task, key, progress }) {
+export function createQuizHint({ task, key, progress, onReveal }) {
   if (!task.hint) return null;
   const box = Object.assign(document.createElement("div"), { className: "quiz-hint" });
   const hintKey = quizHintKey(key);
-  const ctx = { task, progress, hintKey, revealed: Boolean(progress.isWordRevealed?.(hintKey)) };
+  const ctx = { task, progress, hintKey, onReveal, revealed: Boolean(progress.isWordRevealed?.(hintKey)) };
   ctx.panel = Object.assign(document.createElement("div"), { className: "quiz-hint-panel hint-popover", hidden: true });
   ctx.panel.setAttribute("role", "status");
   box.append(hintIcon(ctx), ctx.panel);

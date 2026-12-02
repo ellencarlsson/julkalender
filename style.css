@@ -1185,6 +1185,10 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   opacity: 1;
 }
 
+.pt-hide-mass .pt-mass {
+  visibility: hidden;
+}
+
 .pt-mass {
   position: absolute;
   bottom: 5cqi;
