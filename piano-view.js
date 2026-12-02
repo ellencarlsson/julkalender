@@ -1,5 +1,5 @@
 /** Piano for a quiz: keys A-L (or tapping the keys) play notes; playing the melody right plays it back in rhythm. */
-import { PIANO_KEYS, accompanimentTimeline, keyForNote, melodyNotes, melodyTimeline, noteForKey, noteFrequency, pressNote } from "./lib/piano.js";
+import { accompanimentTimeline, chordTones, isChord, keyForToken, melodyNotes, melodyTimeline, noteFrequency, pianoKeys, pressNote, tokenForKey } from "./lib/piano.js";
 
 const MESSAGES = {
   start: "Tryck på tangenterna i den här ordningen:",
@@ -59,9 +59,10 @@ function finish(ctx) {
   playMelody(ctx.piano);
 }
 
+/** A key plays one note, or for a chord its low root and triad together. */
 function onNote(ctx, note) {
   ctx.keys.get(note)?.animate([{ background: "#e8c33a" }, { background: "" }], { duration: 250 });
-  playTone(note);
+  (isChord(note) ? chordTones(note) : [note]).forEach((tone) => playTone(tone));
   if (ctx.done) return;
   const result = pressNote(ctx.notes, ctx.index, note);
   ctx.index = result.index;
@@ -74,7 +75,7 @@ function keyButton(ctx, { key, note, name }) {
   const button = element("button", "piano-key");
   button.type = "button";
   button.append(element("span", "piano-key-name", name), element("span", "piano-key-letter", key.toUpperCase()));
-  button.setAttribute("aria-label", `Tangent ${key.toUpperCase()}, tonen ${name}`);
+  button.setAttribute("aria-label", `Tangent ${key.toUpperCase()}, ${isChord(note) ? "ackordet" : "tonen"} ${name}`);
   button.addEventListener("pointerdown", (event) => {
     event.preventDefault();
     onNote(ctx, note);
@@ -89,7 +90,7 @@ function listenToKeyboard(ctx) {
     if (!ctx.root.isConnected) return document.removeEventListener("keydown", onKey);
     if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target instanceof Element && event.target.closest("input, textarea")) return;
-    const note = noteForKey(event.key);
+    const note = tokenForKey(ctx.layout, event.key);
     if (!note) return;
     event.preventDefault();
     onNote(ctx, note);
@@ -98,9 +99,9 @@ function listenToKeyboard(ctx) {
 }
 
 function createContext(piano) {
-  const ctx = { piano, notes: melodyNotes(piano), index: 0, done: false, keys: new Map() };
+  const ctx = { piano, layout: pianoKeys(piano), notes: melodyNotes(piano), index: 0, done: false, keys: new Map() };
   ctx.root = element("div", "piano");
-  ctx.steps = ctx.notes.map((note) => element("li", "piano-step", keyForNote(note).toUpperCase()));
+  ctx.steps = ctx.notes.map((note) => element("li", "piano-step", keyForToken(ctx.layout, note).toUpperCase()));
   // A rest starts a new line of keys, one line per phrase of the song.
   ctx.stepRows = piano.notes.map((entry) => (entry.note ? ctx.steps.shift() : element("li", "piano-break")));
   ctx.steps = ctx.stepRows.filter((item) => item.classList.contains("piano-step"));
@@ -115,7 +116,7 @@ function createContext(piano) {
  * Builds the piano of a quiz.
  *
  * Args:
- *   piano: { tempo, notes: [{ note, beats } | { rest }] } with white notes G4-A5.
+ *   piano: { tempo, notes: [{ note, beats } | { chord, beats } | { rest }], chords? } with white notes G4-A5.
  * Returns:
  *   The piano element: the keys to press, the playable keys and a status line.
  */
@@ -124,7 +125,7 @@ export function createPiano(piano) {
   const steps = element("ol", "piano-steps");
   steps.append(...ctx.stepRows);
   const keys = element("div", "piano-keys");
-  keys.append(...PIANO_KEYS.map((pianoKey) => keyButton(ctx, pianoKey)));
+  keys.append(...ctx.layout.map((pianoKey) => keyButton(ctx, pianoKey)));
   ctx.root.append(element("p", "piano-intro", MESSAGES.start), steps, keys, ctx.status, ctx.replay);
   listenToKeyboard(ctx);
   return ctx.root;

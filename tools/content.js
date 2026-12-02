@@ -60,10 +60,12 @@ const validTimeRange = (range) => isPlainObject(range) && TIME.test(range.from) 
 
 const isPositive = (value) => typeof value === "number" && value > 0;
 const validPianoEntry = (entry) =>
-  isPlainObject(entry) && (isPositive(entry.rest) || (isPianoNote(entry.note) && isPositive(entry.beats)));
+  isPlainObject(entry) && (isPositive(entry.rest) || ((isPianoNote(entry.note) || isChord(entry.chord)) && isPositive(entry.beats)));
+// One key per chord or per note, so a song is either chords or notes, never both.
+const mixesNotesAndChords = (notes) => notes.some((entry) => entry?.note) && notes.some((entry) => entry?.chord);
 const validPiano = (piano) =>
   isPlainObject(piano) && isPositive(piano.tempo) && Array.isArray(piano.notes) &&
-  piano.notes.every(validPianoEntry) && melodyNotes(piano).length > 0 &&
+  piano.notes.every(validPianoEntry) && !mixesNotesAndChords(piano.notes) && melodyNotes(piano).length > 0 &&
   (piano.chords === undefined || (Array.isArray(piano.chords) && piano.chords.every((entry) => isChord(entry?.chord) && isPositive(entry.beats))));
 
 /** Extra quiz parts: a piano melody to play and several hints bought in order. */

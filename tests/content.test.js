@@ -482,3 +482,9 @@ test("a piano melody may have chords under it", () => {
   assert.deepEqual(validateDoor(quizDoor({ piano: { tempo: 120, notes, chords: [{ chord: "Am", beats: 4 }] } })), []);
   assert.match(validateDoor(quizDoor({ piano: { tempo: 120, notes, chords: [{ chord: "H7", beats: 4 }] } })).join(), /chords/);
 });
+
+test("a piano song may be made of chords, but not mixed with notes", () => {
+  assert.deepEqual(validateDoor(quizDoor({ piano: { tempo: 90, notes: [{ chord: "F", beats: 2 }, { rest: 1 }] } })), []);
+  assert.match(validateDoor(quizDoor({ piano: { tempo: 90, notes: [{ chord: "F", beats: 2 }, { note: "F5", beats: 1 }] } })).join(), /piano/);
+  assert.match(validateDoor(quizDoor({ piano: { tempo: 90, notes: [{ chord: "H7", beats: 2 }] } })).join(), /piano/);
+});
