@@ -1,5 +1,5 @@
 /** Piano for a quiz: keys A-L (or tapping the keys) play notes; playing the melody right plays it back in rhythm. */
-import { accompanimentTimeline, chordTones, isChord, keyForToken, melodyNotes, melodyTimeline, noteFrequency, pianoKeys, pressNote, tokenForKey } from "./lib/piano.js";
+import { accompanimentTimeline, chordTones, isChord, keyForToken, melodyNotes, melodyTimeline, noteFrequency, pianoKeys, pressNote, stepRows, tokenForKey } from "./lib/piano.js";
 
 const MESSAGES = {
   start: "Tryck på tangenterna i den här ordningen:",
@@ -101,9 +101,9 @@ function listenToKeyboard(ctx) {
 function createContext(piano) {
   const ctx = { piano, layout: pianoKeys(piano), notes: melodyNotes(piano), index: 0, done: false, keys: new Map() };
   ctx.root = element("div", "piano");
-  ctx.steps = ctx.notes.map((note) => element("li", "piano-step", keyForToken(ctx.layout, note).toUpperCase()));
   // A rest starts a new line of keys, one line per phrase of the song.
-  ctx.stepRows = piano.notes.map((entry) => (entry.note ? ctx.steps.shift() : element("li", "piano-break")));
+  ctx.stepRows = stepRows(piano).map((token) =>
+    token ? element("li", "piano-step", keyForToken(ctx.layout, token).toUpperCase()) : element("li", "piano-break"));
   ctx.steps = ctx.stepRows.filter((item) => item.classList.contains("piano-step"));
   ctx.status = element("p", "piano-status");
   ctx.status.setAttribute("role", "status");
