@@ -3,7 +3,7 @@ import { XP_PER_LEVEL } from "./lib/level.js";
 import { QUIZ_DONE_LABEL, QUIZ_WRONG_LABEL } from "./lib/progress.js";
 import { codeWordLength, isCorrectAnswer, isTimeInRange, quizHintKey } from "./lib/quiz.js";
 import { createPeriodicTiles, tilesAnswer } from "./periodic-tiles.js";
-import { createPiano } from "./piano-view.js";
+import { createPiano, playMelody } from "./piano-view.js";
 import { createQuizHint } from "./quiz-hint.js";
 import { paragraph } from "./task-ui.js";
 
@@ -73,6 +73,8 @@ async function submitAnswer(ctx) {
     retry(ctx.field);
     return;
   }
+  // Started before saving, while the click still counts: browsers only allow sound right after one.
+  if (ctx.task.piano) playMelody(ctx.task.piano);
   if (ctx.button) ctx.button.disabled = true;
   ctx.status.textContent = "Sparar…";
   try {
