@@ -453,3 +453,10 @@ test("a crossword clue may have a tip, which must be text", () => {
   assert.deepEqual(validateDoor(crosswordDoor(["JUL", "A#U", "GÅS"], [{ ...clue, hint: "Firas i december" }])), []);
   assert.match(validateDoor(crosswordDoor(["JUL", "A#U", "GÅS"], [{ ...clue, hint: "" }])).join(), /hint/);
 });
+
+test("tiles may hide their atomic masses until the hint is used", () => {
+  assert.deepEqual(validateDoor(quizDoor({ tiles: [6, 1], hint: "Periodiska systemet", hideMass: true })), []);
+  assert.match(validateDoor(quizDoor({ tiles: [6, 1], hint: "x", hideMass: "ja" })).join(), /hideMass must be true or false/);
+  assert.deepEqual(validateDoor(quizDoor({ tiles: [6, 1], hideMass: true })), []);
+  assert.match(validateDoor(quizDoor({ hideMass: true })).join(), /hideMass needs tiles/);
+});

@@ -51,13 +51,14 @@ const operator = (text) => Object.assign(document.createElement("span"), { class
  *
  * Args:
  *   tiles: atomic numbers and plain letters, e.g. [6, 1, "L", 18].
- *   options: { mode, result } — mode "input" gives each element tile a symbol field, "solved"
- *     shows the real symbols; result { src, alt } replaces the final "?" with a picture when solved.
+ *   options: { mode, result, hideMass } — mode "input" gives each element tile a symbol field, "solved"
+ *     shows the real symbols; result { src, alt } replaces the final "?" with a picture when solved;
+ *     hideMass hides the atomic masses until the class pt-hide-mass is removed.
  * Returns:
  *   A row of tiles joined by "+" and ending in "= ?" or "=" and the picture.
  */
-export function createPeriodicTiles(tiles, { mode = "hidden", result = null } = {}) {
-  const row = Object.assign(document.createElement("div"), { className: "pt-row" });
+export function createPeriodicTiles(tiles, { mode = "hidden", result = null, hideMass = false } = {}) {
+  const row = Object.assign(document.createElement("div"), { className: hideMass ? "pt-row pt-hide-mass" : "pt-row" });
   row.style.setProperty("--tile-count", tiles.length);
   tiles.forEach((tile, index) => {
     if (index > 0) row.append(operator("+"));

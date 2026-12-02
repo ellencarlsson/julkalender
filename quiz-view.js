@@ -1,7 +1,7 @@
 /** Quiz task: a typed answer checked against the accepted answers. */
 import { XP_PER_LEVEL } from "./lib/level.js";
 import { QUIZ_DONE_LABEL, QUIZ_WRONG_LABEL } from "./lib/progress.js";
-import { codeWordLength, isCorrectAnswer, isTimeInRange } from "./lib/quiz.js";
+import { codeWordLength, isCorrectAnswer, isTimeInRange, quizHintKey } from "./lib/quiz.js";
 import { createPeriodicTiles, tilesAnswer } from "./periodic-tiles.js";
 import { createQuizHint } from "./quiz-hint.js";
 import { paragraph } from "./task-ui.js";
@@ -129,8 +129,8 @@ function solvedState(task, typed) {
 }
 
 /** Tiles take the answer themselves; otherwise letter boxes or a plain text field. */
-function answerField(task) {
-  if (task.tiles) return createPeriodicTiles(task.tiles, { mode: "input" });
+function answerField(task, hideMass) {
+  if (task.tiles) return createPeriodicTiles(task.tiles, { mode: "input", hideMass });
   if (task.letters) return letterBoxes(codeWordLength(task.answers), /^\d+$/.test(task.answers[0] ?? ""));
   const input = answerInput();
   input.classList.add("exam-blank");
@@ -164,7 +164,8 @@ function checkWhenFilled(ctx) {
 export function createQuiz({ task, key, progress, card, xp }) {
   if (progress.isCompleted(key)) return solvedState(task);
   const form = Object.assign(document.createElement("form"), { className: "quiz-form" });
-  const field = answerField(task);
+  // Masses stay hidden until the chokladboll hint is paid for, now or earlier.
+  const field = answerField(task, task.hideMass === true && !progress.isWordRevealed?.(quizHintKey(key)));
   // Tile sums check themselves once every tile is filled, so they need no submit button.
   const button = task.tiles ? null : Object.assign(document.createElement("button"), { type: "submit", textContent: task.submitLabel ?? "Svara" });
   const status = paragraph("task-status", "");
@@ -176,6 +177,6 @@ export function createQuiz({ task, key, progress, card, xp }) {
     submitAnswer(ctx);
   });
   if (task.tiles) checkWhenFilled(ctx);
-  const hint = createQuizHint({ task, key, progress });
+  const hint = createQuizHint({ task, key, progress, onReveal: () => field.classList.remove("pt-hide-mass") });
   return hint ? [hint, form] : [form];
 }
