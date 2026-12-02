@@ -68,14 +68,19 @@ test("a time answer is right anywhere inside its range", () => {
 });
 
 test("a quiz hint is one step that costs one chokladboll and shows the text", () => {
-  assert.deepEqual(quizHintSteps({ hint: "x" }, "3-kod"), [{ keys: ["3-kod|hint"], reveals: "text" }]);
+  assert.deepEqual(quizHintSteps({ hint: "x" }, "3-kod"), [{ reveals: "text", text: "x", keys: ["3-kod|hint"] }]);
 });
 
 test("hidden masses come first for one chokladboll, then the text for two", () => {
   assert.deepEqual(quizHintSteps({ hideMass: true, hint: "x" }, "3-kod"), [
-    { keys: ["3-kod|hint"], reveals: "mass" },
-    { keys: ["3-kod|hint2-1", "3-kod|hint2-2"], reveals: "text" },
+    { reveals: "mass", keys: ["3-kod|hint"] },
+    { reveals: "text", text: "x", keys: ["3-kod|hint2-1", "3-kod|hint2-2"] },
   ]);
-  assert.deepEqual(quizHintSteps({ hideMass: true }, "3-kod"), [{ keys: ["3-kod|hint"], reveals: "mass" }]);
+  assert.deepEqual(quizHintSteps({ hideMass: true }, "3-kod"), [{ reveals: "mass", keys: ["3-kod|hint"] }]);
   assert.deepEqual(quizHintSteps({}, "3-kod"), []);
+});
+
+test("several hints cost one more chokladboll each", () => {
+  const steps = quizHintSteps({ hints: ["Katy Perry", "The One…"] }, "8-piano");
+  assert.deepEqual(steps.map((step) => [step.text, step.keys.length]), [["Katy Perry", 1], ["The One…", 2]]);
 });

@@ -10,7 +10,6 @@ const HINT_MESSAGES = {
   failed: "Kunde inte använda ledtråden. Försök igen.",
 };
 
-const hintText = (task) => paragraph("quiz-hint-text", `Ledtråd: ${task.hint}`);
 
 function smallButton(text, className, onClick) {
   const button = Object.assign(document.createElement("button"), { type: "button", className: `small ${className}`, textContent: text });
@@ -26,12 +25,16 @@ function showPopover(ctx, ...children) {
 
 const isPaid = (ctx, step) => step.keys.every((key) => ctx.progress.isWordRevealed?.(key));
 const nextStep = (ctx) => ctx.steps.find((step) => !isPaid(ctx, step)) ?? null;
+const hasText = (ctx) => ctx.steps.some((step) => step.reveals === "text");
+/** Every hint text bought so far, in order. */
+const paidTexts = (ctx) =>
+  ctx.steps.filter((step) => step.reveals === "text" && isPaid(ctx, step)).map((step) => paragraph("quiz-hint-text", `Ledtråd: ${step.text}`));
 
 /** After paying: masses show in the task, text shows in the pop-up, and a button with nothing left goes away. */
 function showBought(ctx, step) {
   if (step.reveals === "mass") ctx.onReveal?.();
-  if (step.reveals === "text") return showPopover(ctx, hintText(ctx.task));
-  if (!nextStep(ctx) && !ctx.task.hint) return ctx.box.remove();
+  if (step.reveals === "text") return showPopover(ctx, ...paidTexts(ctx));
+  if (!nextStep(ctx) && !hasText(ctx)) return ctx.box.remove();
   showPopover(ctx);
 }
 
@@ -49,17 +52,18 @@ function askToSpend(ctx, step) {
   const cost = step.keys.length;
   showPopover(
     ctx,
+    ...paidTexts(ctx),
     paragraph("", cost > 1 ? HINT_MESSAGES.askMore(cost) : HINT_MESSAGES.ask),
     smallButton("Ja", "hint-yes", () => spendHint(ctx, step)),
     smallButton("Nej", "hint-no", () => showPopover(ctx)),
   );
 }
 
-/** The chokladboll toggles the pop-up; once every hint is paid for it just shows the text again. */
+/** The chokladboll toggles the pop-up; once every hint is paid for it just shows the texts again. */
 function onHintIcon(ctx) {
   if (!ctx.panel.hidden) return showPopover(ctx);
   const step = nextStep(ctx);
-  if (!step) return showPopover(ctx, hintText(ctx.task));
+  if (!step) return showPopover(ctx, ...paidTexts(ctx));
   const cost = step.keys.length;
   if ((ctx.progress.hintBalance?.() ?? 0) < cost) {
     return showPopover(ctx, paragraph("", cost > 1 ? HINT_MESSAGES.tooFew(cost) : HINT_MESSAGES.noPoints));
@@ -87,7 +91,7 @@ function hintIcon(ctx) {
  */
 export function createQuizHint({ task, key, progress, onReveal }) {
   const ctx = { task, progress, onReveal, steps: quizHintSteps(task, key) };
-  if (!task.hint && !nextStep(ctx)) return null;
+  if (!hasText(ctx) && !nextStep(ctx)) return null;
   ctx.box = Object.assign(document.createElement("div"), { className: "quiz-hint" });
   ctx.panel = Object.assign(document.createElement("div"), { className: "quiz-hint-panel hint-popover", hidden: true });
   ctx.panel.setAttribute("role", "status");
