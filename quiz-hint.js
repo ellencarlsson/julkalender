@@ -28,6 +28,8 @@ async function spendHint(ctx) {
     await ctx.progress.useHint(ctx.hintKey);
     ctx.revealed = true;
     ctx.onReveal?.();
+    // A hint without text only reveals something in the task (like atomic masses), so the button goes away.
+    if (!ctx.task.hint) return ctx.box.remove();
     showPopover(ctx, hintText(ctx.task));
   } catch {
     showPopover(ctx, paragraph("", HINT_MESSAGES.failed));
@@ -66,13 +68,14 @@ function hintIcon(ctx) {
  *   options: { task, key, progress, onReveal } where key is the task key and onReveal runs once the
  *     hint has just been paid for.
  * Returns:
- *   The hint element, or null when the task has no hint.
+ *   The hint element, or null when the task has no hint, or only hidden masses that are already shown.
  */
 export function createQuizHint({ task, key, progress, onReveal }) {
-  if (!task.hint) return null;
-  const box = Object.assign(document.createElement("div"), { className: "quiz-hint" });
   const hintKey = quizHintKey(key);
-  const ctx = { task, progress, hintKey, onReveal, revealed: Boolean(progress.isWordRevealed?.(hintKey)) };
+  const revealed = Boolean(progress.isWordRevealed?.(hintKey));
+  if (!task.hint && !(task.hideMass && !revealed)) return null;
+  const box = Object.assign(document.createElement("div"), { className: "quiz-hint" });
+  const ctx = { task, progress, hintKey, onReveal, revealed, box };
   ctx.panel = Object.assign(document.createElement("div"), { className: "quiz-hint-panel hint-popover", hidden: true });
   ctx.panel.setAttribute("role", "status");
   box.append(hintIcon(ctx), ctx.panel);

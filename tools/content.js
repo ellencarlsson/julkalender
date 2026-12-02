@@ -67,7 +67,7 @@ function validateQuiz(task) {
   for (const field of ["letters", "exam", "hideMass"]) {
     if (task[field] !== undefined && typeof task[field] !== "boolean") errors.push(`${field} must be true or false`);
   }
-  if (task.hideMass === true && !(task.tiles && isNonEmptyString(task.hint))) errors.push("hideMass needs tiles and a hint");
+  if (task.hideMass === true && !task.tiles) errors.push("hideMass needs tiles");
   if (task.tiles !== undefined && !validTiles(task.tiles)) errors.push("tiles must be a list of atomic numbers 1-118 or single letters");
   if (task.solvedImage !== undefined && !IMAGE_PATH.test(task.solvedImage)) errors.push("solvedImage must be a path like images/name.jpg");
   if (task.timeRange !== undefined && !validTimeRange(task.timeRange)) errors.push('timeRange must be { "from": "HH:MM", "to": "HH:MM" } with from before to');
