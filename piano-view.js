@@ -43,7 +43,8 @@ function playTone(note, start = 0, length = 0.5, volume = MELODY_VOLUME) {
   sources.forEach((source) => (source.start(at), source.stop(end + 0.05)));
 }
 
-function playMelody(piano) {
+/** Plays the whole piece: the melody and, under it, the chords. */
+export function playMelody(piano) {
   for (const { note, start, length } of melodyTimeline(piano)) playTone(note, start + PLAYBACK_DELAY_S, length);
   for (const { note, start, length } of accompanimentTimeline(piano)) playTone(note, start + PLAYBACK_DELAY_S, length, ACCOMPANIMENT_VOLUME);
 }
