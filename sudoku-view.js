@@ -1,7 +1,7 @@
 /**
  * Sudoku task: tap a cell, then a digit on the pad (or type it). In note mode the digit is written as a
  * small pencil mark instead. Clashing digits turn red, the grid is saved as you go, and it is solved
- * when every cell matches the solution. A chokladboll fills in three random empty cells.
+ * when every cell matches the solution. A chokladboll fills in one random empty cell.
  */
 import {
   conflicts, decodeNotes, digitProgress, decodeRows, eliminateNotes, emptyNotes, encodeNotes, encodeRows, isSolved, parseGrid, peers,
@@ -10,7 +10,7 @@ import {
 import { CHOKLADBOLL_QUESTION, chokladbollIcon, doneState, paragraph } from "./task-ui.js";
 
 const SAVE_DELAY_MS = 600;
-const HINT_CELLS = 3;
+const HINT_CELLS = 1;
 const MESSAGES = {
   ask: CHOKLADBOLL_QUESTION,
   noPoints: "Du har ätit upp alla chokladbollar 😭 Klara fler sidequests för att samla fler.",
@@ -228,7 +228,7 @@ function hintControls(ctx) {
   ctx.lamp = element("button", "cw-lamp");
   ctx.lamp.type = "button";
   ctx.lamp.append(chokladbollIcon());
-  ctx.lamp.setAttribute("aria-label", `Fyll i ${HINT_CELLS} rutor (kostar 1 chokladboll)`);
+  ctx.lamp.setAttribute("aria-label", "Fyll i en ruta (kostar 1 chokladboll)");
   ctx.lamp.addEventListener("click", () => onLamp(ctx));
   ctx.confirm = Object.assign(element("div", "cw-confirm hint-popover"), { hidden: true });
   ctx.confirm.append(
