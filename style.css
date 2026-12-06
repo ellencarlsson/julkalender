@@ -3548,15 +3548,29 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   margin-top: 0.75rem;
 }
 
+/* Each box is a Santa sack (#319): a red sack body with a gathered neck tied with a golden rope. */
 .grp-box {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  min-height: 7.5rem;
-  padding: 0.45rem;
-  border: 2px solid rgba(58, 39, 22, 0.5);
-  border-radius: 0.7rem;
-  background: rgba(255, 250, 238, 0.35);
+  min-height: 10rem;
+  margin-top: 1.9rem;
+  padding: 1.1rem 0.8rem 1.2rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.3' r='.8'%3E%3Cstop offset='0' stop-color='%23c8443a'/%3E%3Cstop offset='1' stop-color='%23922720'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M32 1.5Q50 0 68 1.5Q99 18 99 60Q99 98.5 50 98.5Q1 98.5 1 60Q1 18 32 1.5Z' fill='url(%23g)' stroke='%236e1f19' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0.25rem 0.3rem rgba(0, 0, 0, 0.25));
+}
+
+.grp-box::before {
+  content: "";
+  position: absolute;
+  top: -1.75rem;
+  left: 50%;
+  width: 3.6rem;
+  height: 2rem;
+  transform: translateX(-50%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 34'%3E%3Cpath d='M8 4Q14 0 20 4Q26 0 30 4Q34 0 40 4Q46 0 52 4L44 24H16Z' fill='%23b0362d' stroke='%236e1f19' stroke-width='1.5'/%3E%3Crect x='12' y='20' width='36' height='7' rx='3.5' fill='%23d9b25c' stroke='%237a5a1c'/%3E%3Cpath d='M30 26Q22 34 16 32M30 26Q38 34 44 32' fill='none' stroke='%23d9b25c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
 }
 
 .grp-box-title {
@@ -3564,7 +3578,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font-family: var(--hand-font);
   font-size: 1.1rem;
   text-align: center;
-  color: var(--cream-muted);
+  color: #fbeedd;
 }
 
 .grp-box-items {
@@ -3576,8 +3590,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 }
 
 .grp-box--found {
-  border-color: rgba(44, 106, 63, 0.7);
-  background: rgba(44, 106, 63, 0.14);
+  filter: drop-shadow(0 0 0.35rem rgba(217, 178, 92, 0.9));
   animation: grp-found 0.35s ease-out;
 }
 
@@ -3586,21 +3599,16 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font-size: 0.85rem;
   font-weight: 700;
   line-height: 1.25;
-  color: var(--cream);
+  color: #fbeedd;
 }
 
 .grp-box--wrong {
-  border-color: rgba(184, 52, 42, 0.7);
   animation: grp-shake 0.35s ease;
-}
-
-.grp-box--wrong .grp-box-title {
-  color: var(--cream);
 }
 
 @media (min-width: 64rem) {
   .grp-boxes {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -3634,13 +3642,13 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 
 /* Picture cards share one width so they line up in the pool and in the boxes. */
 #view-door .grp-item:has(.grp-image) {
-  width: 5.5rem;
+  width: 7.5rem;
   padding: 0.3rem;
 }
 
 .grp-image {
   width: 100%;
-  height: 4.5rem;
+  height: 6.5rem;
   object-fit: contain;
   pointer-events: none;
 }
