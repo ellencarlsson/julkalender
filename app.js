@@ -19,6 +19,7 @@ import { createHintTracker } from "./hint-tracker.js";
 import { createLevelTracker } from "./level-tracker.js";
 import { DOOR_STATE } from "./lib/door-state.js";
 import { collectRewards } from "./lib/rewards.js";
+import { sideQuestsFromDoor, visibleSideQuests } from "./lib/hints.js";
 import { parseRoute } from "./lib/router.js";
 import { isAdminUser } from "./lib/admin.js";
 import { TEST_LOCKED_DOOR } from "./lib/test-door.js";
@@ -35,10 +36,13 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const doors = createDoorReader(db);
+let doorsSoFar = [];
 let progressReady = null;
 const levels = createLevelTracker({
   onMaxLevel: () => readFinalMessage(db).then(showFinalMessage),
   onChange: (loadedDoors, progress) => {
+    doorsSoFar = loadedDoors;
+    showSideQuestsIfOpen();
     renderBackpack(progress && collectRewards(loadedDoors, progress));
     updateOpenDoorXp(loadedDoors, progress);
   },
@@ -55,7 +59,8 @@ function showSideQuestsIfOpen() {
 
 function openSideQuests() {
   const onReset = isAdminUser(auth.currentUser) ? resetSideQuests : null;
-  renderSideQuests(hints.sideQuests(), loadedProgress && withLevelUpdates(loadedProgress), onReset);
+  const quests = visibleSideQuests(hints.sideQuests(), doorsSoFar, loadedProgress);
+  renderSideQuests(quests, loadedProgress && withLevelUpdates(loadedProgress), onReset);
 }
 
 /** TEST_RESET_SIDEQUESTS: clears the signed-in user's own ticked side quests and shows the list fresh. */
@@ -186,7 +191,11 @@ async function openDoor(number) {
     markDoor(number, result.state);
     levels.setDoor(number, result);
     const testTools = result.door && isAdminUser(user) && doorTestTools(number, result.door, progress);
-    if (parseRoute(location.hash).door === number) showDoorContent(number, result, { ...withLevelUpdates(progress), leaderboard: createLeaderboard(db, user) }, testTools);
+    if (parseRoute(location.hash).door === number) showDoorContent(number, result, {
+      ...withLevelUpdates(progress),
+      leaderboard: createLeaderboard(db, user),
+      newSideQuests: sideQuestsFromDoor(hints.sideQuests(), number),
+    }, testTools);
   } catch {
     progressReady = startProgressLoad(user.uid);
     if (parseRoute(location.hash).door === number) showDoorContent(number, { state: DOOR_STATE.ERROR });

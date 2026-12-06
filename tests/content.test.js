@@ -136,6 +136,13 @@ test("alt without image is rejected", () => {
 
 const sideQuestFile = (sidequests) => file("sidequests.json", { sidequests });
 
+test("a side quest may name the door that hands it out", () => {
+  const content = parseContentFiles([sideQuestFile([{ id: "snogubbe", text: "Bygga en snögubbe", door: 14 }])]);
+  assert.deepEqual(content.errors, []);
+  assert.deepEqual(toSideQuestDocument(content.sideQuests[0], 0), { id: "snogubbe", text: "Bygga en snögubbe", reward: 1, order: 0, door: 14 });
+  assert.notDeepEqual(parseContentFiles([sideQuestFile([{ id: "x", text: "X", door: 25 }])]).errors, []);
+});
+
 test("a side quests file is parsed and validated", () => {
   const content = parseContentFiles([sideQuestFile([{ id: "lol", text: "Få stats 10/0/5" }, { id: "hjortar", text: "Hälsa", reward: 2 }])]);
   assert.deepEqual(content.errors, []);

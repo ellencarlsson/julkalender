@@ -445,6 +445,9 @@ function validateSideQuest(quest, index) {
   if (quest.reward !== undefined && !(Number.isInteger(quest.reward) && quest.reward > 0)) {
     errors.push(`${where}.reward must be a positive whole number`);
   }
+  if (quest.door !== undefined && !isValidDoor(quest.door)) {
+    errors.push(`${where}.door must be a door number 1-${DOOR_COUNT}`);
+  }
   return errors;
 }
 
@@ -457,7 +460,7 @@ export function validateSideQuests(source) {
 }
 
 export function toSideQuestDocument(quest, order) {
-  return { id: quest.id, text: quest.text, reward: quest.reward ?? 1, order };
+  return { id: quest.id, text: quest.text, reward: quest.reward ?? 1, order, ...(quest.door && { door: quest.door }) };
 }
 
 function parseEntry({ name, text }) {
