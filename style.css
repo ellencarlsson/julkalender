@@ -3606,8 +3606,12 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   animation: grp-shake 0.35s ease;
 }
 
-/* On a computer every sack sits in one row and holds small thumbnails, so the task stays short (#320). */
+/* On a computer the door is wider and every sack sits in one row with thumbnails, so the task stays short (#320, #321). */
 @media (min-width: 64rem) {
+  #signed-in > #view-door:has(.grp-boxes) {
+    max-width: 76rem;
+  }
+
   .grp-boxes {
     grid-template-columns: none;
     grid-auto-flow: column;
@@ -3633,12 +3637,12 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   }
 
   #view-door .grp-box .grp-item:has(.grp-image) {
-    width: 2.8rem;
-    padding: 0.1rem;
+    width: 3.8rem;
+    padding: 0.15rem;
   }
 
   .grp-box .grp-image {
-    height: 2.4rem;
+    height: 3.2rem;
   }
 }
 
