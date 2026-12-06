@@ -4,7 +4,7 @@ import { CHOKLADBOLL_QUESTION, chokladbollIcon, paragraph } from "./task-ui.js";
 
 const HINT_MESSAGES = {
   ask: CHOKLADBOLL_QUESTION,
-  askMore: (cost) => `Vill du äta upp ${cost} chokladbollar och få en ledtråd till?`,
+  askMore: (cost, first) => `Vill du äta upp ${cost} chokladbollar och få en ledtråd${first ? "" : " till"}?`,
   noPoints: "Du har ätit upp alla chokladbollar 😭 Klara fler sidequests för att samla fler.",
   tooFew: (cost) => `Den här ledtråden kostar ${cost} chokladbollar, och så många har du inte. Klara fler sidequests för att samla fler.`,
   failed: "Kunde inte använda ledtråden. Försök igen.",
@@ -53,7 +53,7 @@ function askToSpend(ctx, step) {
   showPopover(
     ctx,
     ...paidTexts(ctx),
-    paragraph("", cost > 1 ? HINT_MESSAGES.askMore(cost) : HINT_MESSAGES.ask),
+    paragraph("", cost > 1 ? HINT_MESSAGES.askMore(cost, ctx.steps[0] === step) : HINT_MESSAGES.ask),
     smallButton("Ja", "hint-yes", () => spendHint(ctx, step)),
     smallButton("Nej", "hint-no", () => showPopover(ctx)),
   );

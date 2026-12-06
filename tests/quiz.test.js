@@ -84,3 +84,8 @@ test("several hints cost one more chokladboll each", () => {
   const steps = quizHintSteps({ hints: ["Katy Perry", "The One…"] }, "8-piano");
   assert.deepEqual(steps.map((step) => [step.text, step.keys.length]), [["Katy Perry", 1], ["The One…", 2]]);
 });
+
+test("hintCost makes the first hint cost that many chokladbollar", () => {
+  assert.deepEqual(quizHintSteps({ hint: "x", hintCost: 2 }, "7-kategori")[0].keys, ["7-kategori|hint", "7-kategori|hint1-2"]);
+  assert.deepEqual(quizHintSteps({ hints: ["x", "y"], hintCost: 3 }, "7-k")[1].keys, ["7-k|hint2-1", "7-k|hint2-2"]);
+});
