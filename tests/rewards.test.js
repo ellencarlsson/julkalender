@@ -45,7 +45,7 @@ test("clues from completed doors reveal parts of the code", () => {
 test("the code-all clue reveals both halves of the code", () => {
   const doors = [[7, door({ clue: "code-all" })]];
   assert.deepEqual([...collectRewards(doors, progressWith("7-a")).clues].sort(), ["code-end", "code-start"]);
-  assert.deepEqual(codeRewardLines({ clue: "code-all" }), ["Kodrutor 1-16"]);
+  assert.deepEqual(codeRewardLines({ clue: "code-all" }), ["Hemlig kod"]);
 });
 
 test("an item keeps its note and wide flag, like the cinema ticket", () => {
