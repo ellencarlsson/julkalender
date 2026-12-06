@@ -358,6 +358,7 @@ function validateTaskCommon(task) {
   const errors = [...validateWorksheet(task)];
   if (task.pageTitle !== undefined && !isNonEmptyString(task.pageTitle)) errors.push("pageTitle must be a non-empty string");
   if (task.hint !== undefined && !isNonEmptyString(task.hint)) errors.push("hint must be a non-empty string");
+  if (task.hintCost !== undefined && !(Number.isInteger(task.hintCost) && task.hintCost > 0)) errors.push("hintCost must be a positive whole number");
   if (task.story !== undefined && !isNonEmptyString(task.story)) errors.push("story must be a non-empty string");
   if (task.statements !== undefined && !(Array.isArray(task.statements) && task.statements.length > 0 && task.statements.every((s) => isNonEmptyString(s?.who) && isNonEmptyString(s?.text)))) {
     errors.push('statements must be a non-empty list of { "who": "...", "text": "..." }');
