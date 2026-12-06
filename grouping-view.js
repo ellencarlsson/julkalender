@@ -60,7 +60,7 @@ const itemById = (ctx, id) => ctx.items.find((item) => item.id === id);
 function boxElement(ctx, box, index) {
   const area = element("div", `grp-box${box.found !== null ? " grp-box--found" : ""}${box.verdict ? " grp-box--wrong" : ""}`);
   area.dataset.box = String(index);
-  const title = box.found !== null ? ctx.task.groups[box.found].name : box.verdict || `Säck ${index + 1}`;
+  const title = box.found !== null ? ctx.task.groups[box.found].name : box.verdict;
   const items = element("div", "grp-box-items");
   items.append(...box.items.map((id) => itemButton(ctx, itemById(ctx, id), box.found !== null)));
   area.append(element("p", "grp-box-title", title), items);
