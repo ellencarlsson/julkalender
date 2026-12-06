@@ -60,7 +60,7 @@ const itemById = (ctx, id) => ctx.items.find((item) => item.id === id);
 function boxElement(ctx, box, index) {
   const area = element("div", `grp-box${box.found !== null ? " grp-box--found" : ""}${box.verdict ? " grp-box--wrong" : ""}`);
   area.dataset.box = String(index);
-  const title = box.found !== null ? ctx.task.groups[box.found].name : box.verdict || `Låda ${index + 1}`;
+  const title = box.found !== null ? ctx.task.groups[box.found].name : box.verdict || `Säck ${index + 1}`;
   const items = element("div", "grp-box-items");
   items.append(...box.items.map((id) => itemButton(ctx, itemById(ctx, id), box.found !== null)));
   area.append(element("p", "grp-box-title", title), items);
@@ -98,7 +98,7 @@ async function onCheck(ctx) {
   ctx.found = [...ctx.found, ...newlyFound];
   render(ctx);
   const allFound = ctx.found.length === ctx.task.groups.length;
-  ctx.status.textContent = allFound ? "Alla grupper rätt!" : `${newlyFound.length} av ${checked} lådor rätt.`;
+  ctx.status.textContent = allFound ? "Alla grupper rätt!" : `${newlyFound.length} av ${checked} säckar rätt.`;
   if (newlyFound.length === 0) return;
   try {
     await ctx.progress.saveCrossword?.(ctx.key, encodeFound(ctx.found));
