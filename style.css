@@ -3599,7 +3599,18 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font-size: 0.85rem;
   font-weight: 700;
   line-height: 1.25;
-  color: #fbeedd;
+}
+
+/* A sack's name or verdict sits on a light label so it reads well on the brown sack (#332). */
+.grp-box-title:not(:empty) {
+  align-self: center;
+  max-width: 100%;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid #4a2e14;
+  border-radius: 0.35rem;
+  background: #fbeedd;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  color: #3a2716;
 }
 
 .grp-box--wrong {
@@ -3628,7 +3639,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   }
 
   .grp-box--found .grp-box-title {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 
   #view-door .grp-pool .grp-item:has(.grp-image) {
