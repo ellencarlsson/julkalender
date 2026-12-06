@@ -42,6 +42,12 @@ test("clues from completed doors reveal parts of the code", () => {
   assert.deepEqual([...collectRewards(doors, progressWith("1-a", "3-a")).clues], ["code-start"]);
 });
 
+test("the code-all clue reveals both halves of the code", () => {
+  const doors = [[7, door({ clue: "code-all" })]];
+  assert.deepEqual([...collectRewards(doors, progressWith("7-a")).clues].sort(), ["code-end", "code-start"]);
+  assert.deepEqual(codeRewardLines({ clue: "code-all" }), ["Kodrutor 1-16"]);
+});
+
 test("an item keeps its note and wide flag, like the cinema ticket", () => {
   const ticket = { name: "Biobiljett", image: "images/door-24/biobiljett.webp", note: "123", wide: true };
   assert.deepEqual(collectRewards([[24, door({ item: ticket })]], progressWith("24-a")).items, [ticket]);
