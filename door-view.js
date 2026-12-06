@@ -222,11 +222,12 @@ function rewardItem({ name, image, emoji }) {
 }
 
 /** The door's XP so far and its rewards; CSS shows the XP once it is above 0 and the rewards once the door is done. */
-function showDoorReward(door) {
+function showDoorReward(door, newSideQuests = []) {
   const xp = Object.assign(document.createElement("span"), { className: "door-done-xp" });
   const item = door?.reward?.item;
-  const codeLines = codeRewardLines(door?.reward).map((text) => Object.assign(document.createElement("span"), { className: "door-done-item", textContent: text }));
-  element("door-done").replaceChildren(xp, ...codeLines, ...(isItem(item) ? [rewardItem(item)] : []));
+  const lines = [...codeRewardLines(door?.reward), ...newSideQuests.map((quest) => `Nytt sidequest: ${quest.text}`)];
+  const textItems = lines.map((text) => Object.assign(document.createElement("span"), { className: "door-done-item", textContent: text }));
+  element("door-done").replaceChildren(xp, ...textItems, ...(isItem(item) ? [rewardItem(item)] : []));
   showDoorXp(0);
 }
 
@@ -240,7 +241,7 @@ export function showDoorXp(xp) {
 
 export function showDoorContent(number, { state, door }, progress, testTools) {
   element("door-tools").replaceChildren();
-  showDoorReward(state === DOOR_STATE.OPEN ? door : null);
+  showDoorReward(state === DOOR_STATE.OPEN ? door : null, progress?.newSideQuests);
   if (state === DOOR_STATE.LOCKED) return showLocked(number);
   if (state !== DOOR_STATE.OPEN) return showMessage(STATE_MESSAGES[state]);
   element("task-area").replaceChildren(...taskElements(door.tasks ?? [], number, progress, door.paged));

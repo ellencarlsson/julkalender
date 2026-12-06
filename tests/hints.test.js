@@ -1,7 +1,7 @@
 /** Tests for hint point balance. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hintBalance, sideQuestReward } from "../lib/hints.js";
+import { hintBalance, sideQuestReward, sideQuestsFromDoor, visibleSideQuests } from "../lib/hints.js";
 
 const QUESTS = [{ id: "lol" }, { id: "pokemon" }, { id: "hjortar", reward: 2 }];
 
@@ -34,4 +34,21 @@ test("invalid rewards fall back to 1", () => {
   assert.equal(sideQuestReward({ reward: 0 }), 1);
   assert.equal(sideQuestReward({ reward: "3" }), 1);
   assert.equal(sideQuestReward({ reward: 3 }), 3);
+});
+
+const SNOWMAN = { id: "snogubbe", text: "Bygga en snögubbe", door: 14 };
+const DOOR_14 = [14, { tasks: [{ id: "recept" }] }];
+const progressWith = (...done) => ({ isCompleted: (key) => done.includes(key) });
+
+test("a side quest from a door stays hidden until that door is completed", () => {
+  const quests = [...QUESTS, SNOWMAN];
+  assert.deepEqual(visibleSideQuests(quests, [DOOR_14], progressWith()), QUESTS);
+  assert.deepEqual(visibleSideQuests(quests, [], progressWith("14-recept")), QUESTS);
+  assert.deepEqual(visibleSideQuests(quests, [DOOR_14], null), QUESTS);
+  assert.deepEqual(visibleSideQuests(quests, [DOOR_14], progressWith("14-recept")), quests);
+});
+
+test("a door lists the side quests it hands out", () => {
+  assert.deepEqual(sideQuestsFromDoor([...QUESTS, SNOWMAN], 14), [SNOWMAN]);
+  assert.deepEqual(sideQuestsFromDoor([...QUESTS, SNOWMAN], 7), []);
 });
