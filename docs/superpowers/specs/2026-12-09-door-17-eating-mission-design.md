@@ -40,3 +40,8 @@ Tortellini, Sichuan, Annie Johanssons and ICA come from OpenStreetMap. Mexik (S�
 Rotisserie (Södra Strandgatan 25D), Sora Sushi (Östra Torpagatan), Lasarettsgatan 12, Slottsgatan
 39M and Sturegatan 4B have no house numbers in OpenStreetMap; they are estimated along their streets
 (numbers counted from the end nearest the centre, about 18 m per number pair).
+
+## Mission order (#347)
+1. Pick up Ellen, 2. eat at every food place (Annie's treat opens at the same time), 3. dessert at ICA.
+A place that is not open yet acts as if nothing were there ("Här finns inget att äta."), and a locked
+place next to an open one never hides it.
