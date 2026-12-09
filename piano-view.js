@@ -191,7 +191,7 @@ function createContext(piano) {
  * Builds the piano of a quiz.
  *
  * Args:
- *   piano: { tempo, notes: [{ note, beats } | { chord, beats } | { rest }], chords? } with at most nine different white notes D4-A5.
+ *   piano: { tempo, notes: [{ note, beats } | { chord, beats } | { rest }], chords? } with at most nine different white notes D4-C6.
  * Returns:
  *   The piano element: the keys to press, the playable keys, a status line and the Paus and Starta om
  *   buttons; its stopReplay() stops the replay.

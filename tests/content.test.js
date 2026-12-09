@@ -480,6 +480,7 @@ test("a quiz may have a piano melody and several hints", () => {
 test("a piano song may use the low notes but at most nine different ones (#361)", () => {
   const song = (names) => ({ tempo: 120, notes: names.map((note) => ({ note, beats: 1 })) });
   assert.deepEqual(validateDoor(quizDoor({ piano: song(["D4", "E4", "F4"]) })), []);
+  assert.deepEqual(validateDoor(quizDoor({ piano: song(["B5", "C6"]) })), []);
   assert.match(validateDoor(quizDoor({ piano: song(["C4"]) })).join(), /piano/);
   const ten = ["D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5"];
   assert.match(validateDoor(quizDoor({ piano: song(ten) })).join(), /piano/);
