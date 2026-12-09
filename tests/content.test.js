@@ -502,3 +502,11 @@ test("a walkable map needs its map, its walk mask and a start point", () => {
   assert.match(validateDoor({ door: 17, tasks: [{ ...walkmap, start: [1.5, 2] }] }).join(), /start must be/);
   assert.match(validateDoor({ door: 17, tasks: [{ ...walkmap, walk: "map.png" }] }).join(), /walk must be/);
 });
+
+test("walkable map places need an id, a kind, a message and a position", () => {
+  const walkmap = { id: "karta", type: "walkmap", map: "images/door-17/map.png", walk: "images/door-17/walk.png", start: [1, 1] };
+  const pizza = { id: "pizza", kind: "food", x: 10, y: 20, message: "mmmm vit pizza" };
+  assert.deepEqual(validateDoor({ door: 17, tasks: [{ ...walkmap, places: [pizza] }] }), []);
+  assert.match(validateDoor({ door: 17, tasks: [{ ...walkmap, places: [{ ...pizza, kind: "drink" }] }] }).join(), /place pizza needs/);
+  assert.match(validateDoor({ door: 17, tasks: [{ ...walkmap, places: [{ ...pizza, kind: "dessert" }] }] }).join(), /at least one food/);
+});

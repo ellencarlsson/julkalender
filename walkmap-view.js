@@ -3,6 +3,7 @@
  * the arrow keys / WASD (computer). A black-and-white mask beside the map says where he can walk.
  */
 import { HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HERO_WIDTH } from "./lib/hero-sprite.js";
+import { addQuest } from "./walkmap-quest-view.js";
 import { cameraOrigin, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step } from "./lib/walkmap.js";
 
 // Screen pixels per map pixel: a little bigger on phones so Haris is easy to see.
@@ -124,7 +125,7 @@ function addJoystick(ctx) {
 function buildField(ctx) {
   ctx.field = element("div", "walkmap-field");
   ctx.field.tabIndex = 0;
-  ctx.field.setAttribute("aria-label", "Karta över Jönköping. Gå med piltangenterna, WASD eller spaken nere till höger.");
+  ctx.field.setAttribute("aria-label", "Karta över Jönköping. Gå med piltangenterna, WASD eller spaken nere till höger. Ät med mellanslag, E eller Ät-knappen.");
   ctx.canvas = element("canvas", "walkmap-canvas");
   ctx.stickBase = element("div", "walkmap-stick");
   ctx.stickKnob = element("div", "walkmap-stick-knob");
@@ -145,13 +146,17 @@ async function start(ctx) {
   }
 }
 
-/** options: { task } where task has map and walk (picture paths) and start: [x, y] in map pixels. */
-export function createWalkmap({ task }) {
+/**
+ * options: { task, key, progress, card } where task has map and walk (picture paths), start: [x, y]
+ * in map pixels and optionally places for the eating mission.
+ */
+export function createWalkmap({ task, key, progress, card }) {
   const [x, y] = task.start;
   const ctx = { task, position: { x, y }, facing: "down", frame: 0, walkTime: 0, view: { width: 0, height: 0 }, keys: new Set(), stick: { x: 0, y: 0 } };
   buildField(ctx);
   addKeys(ctx);
   addJoystick(ctx);
+  if (task.places) addQuest({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
   start(ctx);
   return [ctx.field];
 }
