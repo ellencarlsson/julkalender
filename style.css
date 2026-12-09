@@ -4374,6 +4374,12 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   background: rgba(58, 39, 22, 0.12);
 }
 
+.piano-controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
 .piano-keys {
   display: flex;
   gap: 0.15rem;
@@ -4399,11 +4405,6 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 
 .piano-key-name {
   font-size: 1.1rem;
-}
-
-.piano-key-letter {
-  font-size: 0.85rem;
-  opacity: 0.7;
 }
 
 .piano-replay {
