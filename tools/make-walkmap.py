@@ -15,7 +15,8 @@ import sys
 from PIL import Image, ImageDraw
 
 SOUTH, WEST, NORTH, EAST = 57.764, 14.140, 57.791, 14.210
-METERS_PER_PIXEL = 1.5
+METERS_PER_PIXEL = 1
+NOISE_BLOCK = 3
 EARTH_METERS_PER_DEGREE = 111320
 
 GROUND = (196, 186, 150)
@@ -29,9 +30,9 @@ RAIL = (110, 96, 86)
 ROOFS = [(168, 84, 72), (150, 110, 96), (120, 120, 132), (176, 128, 88), (132, 92, 84)]
 
 ROAD_WIDTHS = {
-    "motorway": 14, "trunk": 14, "primary": 12, "secondary": 12, "tertiary": 10, "motorway_link": 8,
-    "secondary_link": 8, "tertiary_link": 8, "unclassified": 8, "residential": 8, "living_street": 8,
-    "pedestrian": 8, "service": 6, "track": 4,
+    "motorway": 21, "trunk": 21, "primary": 18, "secondary": 18, "tertiary": 15, "motorway_link": 12,
+    "secondary_link": 12, "tertiary_link": 12, "unclassified": 12, "residential": 12, "living_street": 12,
+    "pedestrian": 12, "service": 9, "track": 6,
 }
 PATH_TYPES = {"footway", "path", "cycleway", "steps", "corridor", "bridleway"}
 GREEN = {("leisure", "park"), ("leisure", "garden"), ("leisure", "playground"), ("leisure", "pitch"),
@@ -121,11 +122,11 @@ def road_width(tags):
 
 
 def path_width(tags):
-    return 4 if tags.get("highway") in PATH_TYPES else 0
+    return 6 if tags.get("highway") in PATH_TYPES else 0
 
 
 def rail_width(tags):
-    return 4 if tags.get("railway") == "rail" else 0
+    return 6 if tags.get("railway") == "rail" else 0
 
 
 def draw_buildings(image, walk, ways, nodes):
@@ -149,13 +150,13 @@ def draw_streets(draw, ways, nodes, fill=None):
 
 
 def texture(image):
-    """Speckles 2x2 blocks slightly lighter or darker so flat areas read as pixel art, not vector fills."""
+    """Speckles small blocks slightly lighter or darker so flat areas read as pixel art, not vector fills."""
     noise, pixels = random.Random(9), image.load()
-    for top in range(0, image.height, 2):
-        for left in range(0, image.width, 2):
+    for top in range(0, image.height, NOISE_BLOCK):
+        for left in range(0, image.width, NOISE_BLOCK):
             delta = noise.choice((-10, 0, 0, 0, 8))
-            for x, y in ((left, top), (left + 1, top), (left, top + 1), (left + 1, top + 1)):
-                if x < image.width and y < image.height:
+            for y in range(top, min(top + NOISE_BLOCK, image.height)):
+                for x in range(left, min(left + NOISE_BLOCK, image.width)):
                     pixels[x, y] = tuple(max(0, min(255, c + delta)) for c in pixels[x, y])
 
 

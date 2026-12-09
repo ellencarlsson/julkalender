@@ -5,8 +5,9 @@
 import { HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HERO_WIDTH } from "./lib/hero-sprite.js";
 import { cameraOrigin, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step } from "./lib/walkmap.js";
 
-const VIEW = { width: 128, height: 128 };
-const SPEED = 60;
+// Screen pixels per map pixel: a little bigger on phones so Haris is easy to see.
+const pixelScale = () => (matchMedia("(pointer: coarse)").matches ? 2.5 : 2);
+const SPEED = 90;
 const FRAME_SECONDS = 0.18;
 
 const element = (tag, className) => Object.assign(document.createElement(tag), { className });
@@ -19,11 +20,25 @@ function loadImage(src) {
   });
 }
 
-function pixelReader(image) {
+/** One byte per mask pixel (1 = walkable), so the big map's mask stays small in a phone's memory. */
+function walkableBytes(image) {
   const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
   const context = canvas.getContext("2d", { willReadFrequently: true });
   context.drawImage(image, 0, 0);
-  return context.getImageData(0, 0, image.width, image.height).data;
+  const rgba = context.getImageData(0, 0, image.width, image.height).data;
+  const open = new Uint8Array(image.width * image.height);
+  for (let i = 0; i < open.length; i += 1) open[i] = rgba[i * 4] > 127 ? 1 : 0;
+  return open;
+}
+
+/** The canvas shows as many map pixels as fit the field, so a bigger window shows more of the map. */
+function fitView(ctx) {
+  const scale = pixelScale();
+  const width = Math.min(Math.round(ctx.field.clientWidth / scale), ctx.map.width);
+  const height = Math.min(Math.round(ctx.field.clientHeight / scale), ctx.map.height);
+  if (!width || !height || (width === ctx.view.width && height === ctx.view.height)) return;
+  ctx.view = { width, height };
+  Object.assign(ctx.canvas, ctx.view);
 }
 
 function drawHero(context, ctx, camera) {
@@ -40,8 +55,9 @@ function drawHero(context, ctx, camera) {
 function draw(ctx) {
   const context = ctx.canvas.getContext("2d");
   context.imageSmoothingEnabled = false;
-  const camera = cameraOrigin(ctx.position, VIEW, ctx.map);
-  context.drawImage(ctx.map, camera.x, camera.y, VIEW.width, VIEW.height, 0, 0, VIEW.width, VIEW.height);
+  const { width, height } = ctx.view;
+  const camera = cameraOrigin(ctx.position, ctx.view, ctx.map);
+  context.drawImage(ctx.map, camera.x, camera.y, width, height, 0, 0, width, height);
   drawHero(context, ctx, camera);
 }
 
@@ -109,7 +125,7 @@ function buildField(ctx) {
   ctx.field = element("div", "walkmap-field");
   ctx.field.tabIndex = 0;
   ctx.field.setAttribute("aria-label", "Karta över Jönköping. Gå med piltangenterna, WASD eller spaken i hörnet.");
-  ctx.canvas = Object.assign(element("canvas", "walkmap-canvas"), VIEW);
+  ctx.canvas = element("canvas", "walkmap-canvas");
   ctx.stickBase = element("div", "walkmap-stick");
   ctx.stickKnob = element("div", "walkmap-stick-knob");
   ctx.stickBase.append(ctx.stickKnob);
@@ -120,7 +136,9 @@ function buildField(ctx) {
 async function start(ctx) {
   try {
     const [map, mask] = await Promise.all([loadImage(ctx.task.map), loadImage(ctx.task.walk)]);
-    Object.assign(ctx, { map, isWalkable: maskWalkable(pixelReader(mask), mask.width, mask.height) });
+    Object.assign(ctx, { map, isWalkable: maskWalkable(walkableBytes(mask), mask.width, mask.height) });
+    fitView(ctx);
+    new ResizeObserver(() => fitView(ctx)).observe(ctx.field);
     run(ctx);
   } catch {
     ctx.field.append(Object.assign(element("p", "walkmap-error"), { textContent: "Kartan kunde inte laddas. Ladda om sidan." }));
@@ -130,7 +148,7 @@ async function start(ctx) {
 /** options: { task } where task has map and walk (picture paths) and start: [x, y] in map pixels. */
 export function createWalkmap({ task }) {
   const [x, y] = task.start;
-  const ctx = { task, position: { x, y }, facing: "down", frame: 0, walkTime: 0, keys: new Set(), stick: { x: 0, y: 0 } };
+  const ctx = { task, position: { x, y }, facing: "down", frame: 0, walkTime: 0, view: { width: 0, height: 0 }, keys: new Set(), stick: { x: 0, y: 0 } };
   buildField(ctx);
   addKeys(ctx);
   addJoystick(ctx);
