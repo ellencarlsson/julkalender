@@ -1,11 +1,16 @@
-/** Piano for a quiz: keys A-L (or tapping the keys) play notes; playing the melody right plays it back in rhythm. */
-import { accompanimentTimeline, chordTones, isChord, keyForToken, melodyNotes, melodyTimeline, noteFrequency, pianoKeys, pressNote, stepRows, tokenForKey } from "./lib/piano.js";
+/**
+ * Piano for a quiz: keys A-L (or tapping the keys) play notes, shown by their note or chord name. Once
+ * the whole melody is played it replays the player's own presses on repeat until Paus or Starta om.
+ */
+import { accompanimentTimeline, chordTones, isChord, melodyNotes, melodyTimeline, nameForToken, noteFrequency, pianoKeys, pressNote, replayTimeline, stepRows, tokenForKey } from "./lib/piano.js";
 
 const MESSAGES = {
   start: "Tryck på tangenterna i den här ordningen:",
   wrong: "Fel ton, försök igen!",
   done: "Snyggt spelat! Lyssna nu, vilken låt är det?",
 };
+// Silence between two rounds of the replay.
+const LOOP_GAP_S = 1.5;
 const PLAYBACK_DELAY_S = 0.4;
 const MIN_TONE_S = 0.4;
 const MELODY_VOLUME = 0.3;
@@ -53,19 +58,50 @@ function showProgress(ctx) {
   ctx.steps.forEach((step, index) => step.classList.toggle("piano-step--done", ctx.done || index < ctx.index));
 }
 
+/** A note sounds as one tone, a chord as its low root and triad together. */
+const sound = (note) => (isChord(note) ? chordTones(note) : [note]).forEach((tone) => playTone(tone));
+
+function stopReplay(ctx) {
+  ctx.timers.forEach(clearTimeout);
+  ctx.timers = [];
+  ctx.pause.textContent = "Spela";
+}
+
+/** One round of the player's own presses, then the next round, until stopped or the piano is gone. */
+function replayRound(ctx) {
+  if (!ctx.root.isConnected) return stopReplay(ctx);
+  const { notes, length } = replayTimeline(ctx.presses);
+  ctx.timers = notes.map(({ note, start }) => setTimeout(() => sound(note), start * 1000));
+  ctx.timers.push(setTimeout(() => replayRound(ctx), (length + LOOP_GAP_S) * 1000));
+  ctx.pause.textContent = "Paus";
+}
+
+function togglePause(ctx) {
+  if (ctx.timers.length) stopReplay(ctx);
+  else replayRound(ctx);
+}
+
+function restart(ctx) {
+  stopReplay(ctx);
+  Object.assign(ctx, { index: 0, done: false, presses: [] });
+  ctx.pause.hidden = true;
+  ctx.status.textContent = "";
+  showProgress(ctx);
+}
+
 function finish(ctx) {
   ctx.done = true;
   ctx.status.textContent = MESSAGES.done;
-  ctx.replay.hidden = false;
-  playMelody(ctx.piano);
+  ctx.pause.hidden = false;
+  replayRound(ctx);
 }
 
-/** A key plays one note, or for a chord its low root and triad together. */
 function onNote(ctx, note) {
+  sound(note);
+  const result = ctx.done ? null : pressNote(ctx.notes, ctx.index, note);
   ctx.keys.get(note)?.animate([{ background: "#e8c33a" }, { background: "" }], { duration: 250 });
-  (isChord(note) ? chordTones(note) : [note]).forEach((tone) => playTone(tone));
-  if (ctx.done) return;
-  const result = pressNote(ctx.notes, ctx.index, note);
+  if (!result) return;
+  if (!result.wrong) ctx.presses.push({ note, at: performance.now() });
   ctx.index = result.index;
   ctx.status.textContent = result.wrong ? MESSAGES.wrong : "";
   showProgress(ctx);
@@ -75,7 +111,8 @@ function onNote(ctx, note) {
 function keyButton(ctx, { key, note, name }) {
   const button = element("button", "piano-key");
   button.type = "button";
-  button.append(element("span", "piano-key-name", name), element("span", "piano-key-letter", key.toUpperCase()));
+  // Only the note or chord name shows, matching the steps; the keyboard letter still plays it.
+  button.append(element("span", "piano-key-name", name));
   button.setAttribute("aria-label", `Tangent ${key.toUpperCase()}, ${isChord(note) ? "ackordet" : "tonen"} ${name}`);
   button.addEventListener("pointerdown", (event) => {
     event.preventDefault();
@@ -100,16 +137,18 @@ function listenToKeyboard(ctx) {
 }
 
 function createContext(piano) {
-  const ctx = { piano, layout: pianoKeys(piano), notes: melodyNotes(piano), index: 0, done: false, keys: new Map() };
+  const ctx = { piano, layout: pianoKeys(piano), notes: melodyNotes(piano), index: 0, done: false, keys: new Map(), presses: [], timers: [] };
   ctx.root = element("div", "piano");
   // A rest starts a new line of keys, one line per phrase of the song.
   ctx.stepRows = stepRows(piano).map((token) =>
-    token ? element("li", "piano-step", keyForToken(ctx.layout, token).toUpperCase()) : element("li", "piano-break"));
+    token ? element("li", "piano-step", nameForToken(ctx.layout, token)) : element("li", "piano-break"));
   ctx.steps = ctx.stepRows.filter((item) => item.classList.contains("piano-step"));
   ctx.status = element("p", "piano-status");
   ctx.status.setAttribute("role", "status");
-  ctx.replay = Object.assign(element("button", "small piano-replay", "Spela igen"), { type: "button", hidden: true });
-  ctx.replay.addEventListener("click", () => playMelody(piano));
+  ctx.pause = Object.assign(element("button", "small piano-replay", "Paus"), { type: "button", hidden: true });
+  ctx.pause.addEventListener("click", () => togglePause(ctx));
+  ctx.restart = Object.assign(element("button", "small piano-restart", "Starta om"), { type: "button" });
+  ctx.restart.addEventListener("click", () => restart(ctx));
   return ctx;
 }
 
@@ -119,7 +158,8 @@ function createContext(piano) {
  * Args:
  *   piano: { tempo, notes: [{ note, beats } | { chord, beats } | { rest }], chords? } with white notes G4-A5.
  * Returns:
- *   The piano element: the keys to press, the playable keys and a status line.
+ *   The piano element: the keys to press, the playable keys, a status line and the Paus and Starta om
+ *   buttons; its stopReplay() stops the replay.
  */
 export function createPiano(piano) {
   const ctx = createContext(piano);
@@ -127,7 +167,10 @@ export function createPiano(piano) {
   steps.append(...ctx.stepRows);
   const keys = element("div", "piano-keys");
   keys.append(...ctx.layout.map((pianoKey) => keyButton(ctx, pianoKey)));
-  ctx.root.append(element("p", "piano-intro", MESSAGES.start), steps, keys, ctx.status, ctx.replay);
+  const controls = element("div", "piano-controls");
+  controls.append(ctx.restart, ctx.pause);
+  ctx.root.append(element("p", "piano-intro", MESSAGES.start), steps, keys, ctx.status, controls);
   listenToKeyboard(ctx);
+  ctx.root.stopReplay = () => stopReplay(ctx);
   return ctx.root;
 }

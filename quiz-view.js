@@ -74,7 +74,10 @@ async function submitAnswer(ctx) {
     return;
   }
   // Started before saving, while the click still counts: browsers only allow sound right after one.
-  if (ctx.task.piano) playMelody(ctx.task.piano);
+  if (ctx.task.piano) {
+    ctx.card.querySelector(".piano")?.stopReplay?.();
+    playMelody(ctx.task.piano);
+  }
   if (ctx.button) ctx.button.disabled = true;
   ctx.status.textContent = "Sparar…";
   try {
