@@ -96,11 +96,18 @@ test("no hint is sold twice, and none when everything is taken", () => {
   assert.equal(nextHint(mission, ["sturegatan", "pizza", "sushi", "annie", "ica"], ["sturegatan"]), null);
 });
 
-test("a locked place next door does not hide an open one (#347)", () => {
-  const street = [
-    { id: "ellen", kind: "pickup", x: 0, y: 500, message: "Ellen" },
-    { id: "pizza", kind: "food", x: 100, y: 100, message: "mmmm vit pizza" },
-    { id: "ica", kind: "dessert", x: 120, y: 100, message: "mmm jordgubbar" },
-  ];
-  assert.equal(eat(street, ["ellen"], { x: 118, y: 100 }).message, "mmmm vit pizza");
+const klostergatan = [
+  { id: "ellen", kind: "pickup", x: 0, y: 500, message: "Ellen" },
+  { id: "sichuan", kind: "food", x: 100, y: 100, message: "mmm risrätt" },
+  { id: "pizza", kind: "food", x: 900, y: 900, message: "mmmm vit pizza" },
+  { id: "ica", kind: "dessert", x: 120, y: 100, message: "mmm jordgubbar" },
+];
+
+test("outside a locked place there is nothing to eat, even with an open one close by (#349)", () => {
+  assert.equal(eat(klostergatan, ["ellen"], { x: 118, y: 100 }).message, NOTHING_HERE);
+  assert.equal(eat(klostergatan, ["ellen", "sichuan"], { x: 118, y: 100 }).message, NOTHING_HERE);
+});
+
+test("outside the open place next door it is the open place that counts", () => {
+  assert.equal(eat(klostergatan, ["ellen"], { x: 102, y: 100 }).message, "mmm risrätt");
 });

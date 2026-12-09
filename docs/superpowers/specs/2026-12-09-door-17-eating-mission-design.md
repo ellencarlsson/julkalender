@@ -43,5 +43,5 @@ Rotisserie (Södra Strandgatan 25D), Sora Sushi (Östra Torpagatan), Lasarettsga
 
 ## Mission order (#347)
 1. Pick up Ellen, 2. eat at every food place (Annie's treat opens at the same time), 3. dessert at ICA.
-A place that is not open yet acts as if nothing were there ("Här finns inget att äta."), and a locked
-place next to an open one never hides it.
+A place that is not open yet acts as if nothing were there ("Här finns inget att äta."). The nearest
+place of all decides (#349), so standing outside a locked ICA never eats at Sichuan 20 m away.
