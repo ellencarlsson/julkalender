@@ -4454,6 +4454,10 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 }
 
 @media (pointer: coarse) {
+  .walkmap-field {
+    height: 80dvh;
+  }
+
   .walkmap-stick {
     display: grid;
     place-items: center;
