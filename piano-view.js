@@ -15,37 +15,72 @@ const PLAYBACK_DELAY_S = 0.4;
 const MIN_TONE_S = 0.4;
 const MELODY_VOLUME = 0.3;
 const ACCOMPANIMENT_VOLUME = 0.1;
-// A quieter sine an octave up gives the plain tone a little of a piano's brightness.
-const OVERTONE = { ratio: 2, volume: 0.3 };
+// Overtone strengths of a struck string: the fundamental, then ever weaker harmonics.
+const HARMONICS = [0, 1, 0.55, 0.32, 0.22, 0.14, 0.09, 0.06, 0.04];
+// Two strings per note, a few cents apart, give the slow shimmer of a real piano.
+const STRING_DETUNE_CENTS = 3;
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
 
 let audio = null;
+let stringWave = null;
 // Browsers only allow sound after a tap or key press, so the context is made on the first note.
 const audioContext = () => (audio ??= new AudioContext());
+const pianoWave = (context) => (stringWave ??= context.createPeriodicWave(new Float32Array(HARMONICS.length), Float32Array.from(HARMONICS)));
 
-function oscillator(context, type, frequency, gain) {
-  const source = Object.assign(context.createOscillator(), { type });
-  source.frequency.value = frequency;
-  source.connect(gain);
-  return source;
+/** A sharp strike that quickly falls back, then a long fade; low notes ring longer than high ones. */
+function strikeEnvelope(gain, at, volume, frequency) {
+  const ring = 1.1 * (440 / frequency) ** 0.4;
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(volume, at + 0.004);
+  gain.gain.setTargetAtTime(volume * 0.4, at + 0.004, 0.07);
+  gain.gain.setTargetAtTime(0.0001, at + 0.15, ring);
+  return ring;
 }
 
-/** A struck tone: a quick attack, then it dies away like a piano string instead of holding flat. */
+/** The tone gets darker as it rings, like a piano string losing its bright overtones. */
+function ringingFilter(context, at, frequency) {
+  const filter = Object.assign(context.createBiquadFilter(), { type: "lowpass" });
+  filter.frequency.setValueAtTime(Math.min(frequency * 9, 12000), at);
+  filter.frequency.setTargetAtTime(frequency * 2.5, at, 0.3);
+  return filter;
+}
+
+/** A short, soft knock of noise at the start: the hammer hitting the string. */
+function hammer(context, at, volume, destination) {
+  const length = Math.round(context.sampleRate * 0.03);
+  const buffer = context.createBuffer(1, length, context.sampleRate);
+  buffer.getChannelData(0).forEach((_, index, data) => (data[index] = (Math.random() * 2 - 1) * (1 - index / length)));
+  const knock = Object.assign(context.createBufferSource(), { buffer });
+  const gain = context.createGain();
+  gain.gain.value = volume * 0.12;
+  knock.connect(gain).connect(destination);
+  knock.start(at);
+}
+
+function pianoString(context, frequency, detune, at, end) {
+  const string = context.createOscillator();
+  string.frequency.value = frequency;
+  string.detune.value = detune;
+  string.setPeriodicWave(pianoWave(context));
+  string.start(at);
+  string.stop(end);
+  return string;
+}
+
+/** A struck piano tone: two slightly detuned strings, a darkening filter and a hammer knock. */
 function playTone(note, start = 0, length = 0.5, volume = MELODY_VOLUME) {
   const context = audioContext();
   const at = context.currentTime + start;
-  const end = at + Math.max(length, MIN_TONE_S) * 1.5;
+  const frequency = noteFrequency(note);
   const gain = context.createGain();
-  gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(volume, at + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, end);
-  gain.connect(context.destination);
-  const overtoneGain = context.createGain();
-  overtoneGain.gain.value = OVERTONE.volume;
-  overtoneGain.connect(gain);
-  const sources = [oscillator(context, "triangle", noteFrequency(note), gain), oscillator(context, "sine", noteFrequency(note) * OVERTONE.ratio, overtoneGain)];
-  sources.forEach((source) => (source.start(at), source.stop(end + 0.05)));
+  // Halved because the two strings add up.
+  const ring = strikeEnvelope(gain, at, volume / 2, frequency);
+  const filter = ringingFilter(context, at, frequency);
+  filter.connect(gain).connect(context.destination);
+  const end = at + Math.max(length, MIN_TONE_S) + ring * 4;
+  for (const detune of [-STRING_DETUNE_CENTS, STRING_DETUNE_CENTS]) pianoString(context, frequency, detune, at, end).connect(filter);
+  hammer(context, at, volume, gain);
 }
 
 /** Plays the whole piece: the melody and, under it, the chords. */
