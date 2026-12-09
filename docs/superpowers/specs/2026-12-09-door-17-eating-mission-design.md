@@ -45,3 +45,9 @@ Rotisserie (Södra Strandgatan 25D), Sora Sushi (Östra Torpagatan), Lasarettsga
 1. Pick up Ellen, 2. eat at every food place (Annie's treat opens at the same time), 3. dessert at ICA.
 A place that is not open yet acts as if nothing were there ("Här finns inget att äta."). The nearest
 place of all decides (#349), so standing outside a locked ICA never eats at Sichuan 20 m away.
+
+## Remembered position (#350)
+Haris's position is saved as `<taskKey>|position` (one "x,y" row) in the crossword map whenever he
+stops walking, when the tab is hidden and when the door is left. Opening the map again puts him back
+there if the spot is still walkable, with Ellen just behind him once she is picked up. A door reset
+clears it.

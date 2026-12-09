@@ -4,7 +4,7 @@
  */
 import { ELLEN_COLOURS, ELLEN_FRAMES, HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HERO_WIDTH } from "./lib/hero-sprite.js";
 import { addQuest } from "./walkmap-quest-view.js";
-import { cameraOrigin, extendTrail, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step, trailPoint } from "./lib/walkmap.js";
+import { cameraOrigin, extendTrail, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, positionKey, readPosition, savedPositionRows, step, trailPoint } from "./lib/walkmap.js";
 
 // Screen pixels per map pixel; phones zoom out a little further so more of the map fits the small screen.
 const pixelScale = () => (matchMedia("(pointer: coarse)").matches ? 1.6 : 2);
@@ -84,6 +84,7 @@ function advance(ctx, seconds) {
   const moving = Boolean(direction.x || direction.y);
   ctx.facing = facingFor(direction, ctx.facing);
   if (moving) ctx.position = step(ctx.position, direction, SPEED * seconds, ctx.isWalkable);
+  if (!moving && ctx.walkTime) savePosition(ctx);
   ctx.walkTime = moving ? ctx.walkTime + seconds : 0;
   ctx.frame = Math.floor(ctx.walkTime / FRAME_SECONDS) % 2;
   ctx.trail = extendTrail(ctx.trail, ctx.position, TRAIL_POINTS);
@@ -102,11 +103,35 @@ function followHaris(ctx, seconds) {
   ctx.ellen = { position, facing: facingFor({ x: dx * share, y: dy * share }, ctx.ellen?.facing ?? "down") };
 }
 
+/** Saves where Haris stands, unless it is already saved, so opening the map again puts him back there. */
+function savePosition(ctx) {
+  const rows = savedPositionRows(ctx.position);
+  if (!ctx.progress?.saveCrossword || rows[0] === ctx.savedPosition) return;
+  ctx.savedPosition = rows[0];
+  ctx.progress.saveCrossword(positionKey(ctx.key), rows).catch(() => {});
+}
+
+/** A spot just behind Haris for Ellen, so she is not hidden under him. */
+function besideHaris(ctx, position) {
+  const behind = [{ x: position.x, y: position.y - FOLLOW_GAP }, { x: position.x - FOLLOW_GAP, y: position.y }, { x: position.x + FOLLOW_GAP, y: position.y }];
+  return behind.find((spot) => ctx.isWalkable(spot.x, spot.y)) ?? { ...position };
+}
+
+/** Puts Haris back where he was last, if that spot is still walkable, with Ellen beside him once picked up. */
+function restorePosition(ctx) {
+  const saved = readPosition(ctx.progress?.crosswordEntries?.(positionKey(ctx.key)));
+  if (!saved || !ctx.isWalkable(saved.x, saved.y)) return;
+  ctx.position = saved;
+  ctx.savedPosition = savedPositionRows(saved)[0];
+  if (ctx.quest?.hasEllen()) ctx.ellen = { position: besideHaris(ctx, saved), facing: "down" };
+}
+
 /** Runs until the field leaves the page (the player opened another door). */
 function run(ctx) {
   let last = performance.now();
+  document.addEventListener("visibilitychange", () => document.hidden && ctx.field.isConnected && savePosition(ctx));
   const tick = (now) => {
-    if (!ctx.field.isConnected) return;
+    if (!ctx.field.isConnected) return savePosition(ctx);
     advance(ctx, Math.min((now - last) / 1000, 0.1));
     last = now;
     draw(ctx);
@@ -164,6 +189,7 @@ async function start(ctx) {
   try {
     const [map, mask] = await Promise.all([loadImage(ctx.task.map), loadImage(ctx.task.walk)]);
     Object.assign(ctx, { map, isWalkable: maskWalkable(walkableBytes(mask), mask.width, mask.height) });
+    restorePosition(ctx);
     fitView(ctx);
     new ResizeObserver(() => fitView(ctx)).observe(ctx.field);
     run(ctx);
@@ -178,7 +204,7 @@ async function start(ctx) {
  */
 export function createWalkmap({ task, key, progress, card }) {
   const [x, y] = task.start;
-  const ctx = { task, position: { x, y }, facing: "down", frame: 0, walkTime: 0, trail: [], view: { width: 0, height: 0 }, keys: new Set(), stick: { x: 0, y: 0 } };
+  const ctx = { task, key, progress, position: { x, y }, facing: "down", frame: 0, walkTime: 0, trail: [], view: { width: 0, height: 0 }, keys: new Set(), stick: { x: 0, y: 0 } };
   buildField(ctx);
   addKeys(ctx);
   addJoystick(ctx);
