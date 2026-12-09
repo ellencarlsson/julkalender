@@ -74,3 +74,14 @@ test("outside the map is never walkable", () => {
   assert.equal(isWalkable(-0.5, 1), false);
   assert.equal(isWalkable(1, 2.5), false);
 });
+
+test("walking straight into a slanted wall glides along it (#339)", () => {
+  const belowDiagonal = (x, y) => y < x;
+  const next = step({ x: 5, y: 4 }, { x: 0, y: 1 }, 1, belowDiagonal);
+  assert.ok(next.y > 4, "moved down along the wall");
+  assert.ok(belowDiagonal(next.x, next.y));
+});
+
+test("walking head-on into a flat wall still stops", () => {
+  assert.deepEqual(step({ x: 10, y: 10 }, { x: 1, y: 0 }, 5, (x) => x < 12), { x: 10, y: 10 });
+});
