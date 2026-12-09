@@ -24,11 +24,13 @@ function showPopover(ctx, ...children) {
 }
 
 const isPaid = (ctx, step) => step.keys.every((key) => ctx.progress.isWordRevealed?.(key));
-const nextStep = (ctx) => ctx.steps.find((step) => !isPaid(ctx, step)) ?? null;
-const hasText = (ctx) => ctx.steps.some((step) => step.reveals === "text");
+// Steps are read fresh every time, so a task whose hints follow its own state can pass a function.
+const stepsOf = (ctx) => ctx.steps();
+const nextStep = (ctx) => stepsOf(ctx).find((step) => !isPaid(ctx, step)) ?? null;
+const hasText = (ctx) => stepsOf(ctx).some((step) => step.reveals === "text");
 /** Every hint text bought so far, in order. */
 const paidTexts = (ctx) =>
-  ctx.steps.filter((step) => step.reveals === "text" && isPaid(ctx, step)).map((step) => paragraph("quiz-hint-text", `Ledtråd: ${step.text}`));
+  stepsOf(ctx).filter((step) => step.reveals === "text" && isPaid(ctx, step)).map((step) => paragraph("quiz-hint-text", `Ledtråd: ${step.text}`));
 
 /** After paying: masses show in the task, text shows in the pop-up, and a button with nothing left goes away. */
 function showBought(ctx, step) {
@@ -53,7 +55,7 @@ function askToSpend(ctx, step) {
   showPopover(
     ctx,
     ...paidTexts(ctx),
-    paragraph("", cost > 1 ? HINT_MESSAGES.askMore(cost, ctx.steps[0] === step) : HINT_MESSAGES.ask),
+    paragraph("", cost > 1 ? HINT_MESSAGES.askMore(cost, stepsOf(ctx)[0] === step) : HINT_MESSAGES.ask),
     smallButton("Ja", "hint-yes", () => spendHint(ctx, step)),
     smallButton("Nej", "hint-no", () => showPopover(ctx)),
   );
@@ -84,13 +86,15 @@ function hintIcon(ctx) {
  * Builds the hint area of a quiz task: the chokladboll button and its pop-up.
  *
  * Args:
- *   options: { task, key, progress, onReveal } where key is the task key and onReveal runs when
- *     hidden masses have just been paid for.
+ *   options: { task, key, progress, onReveal, steps } where key is the task key, onReveal runs when
+ *     hidden masses have just been paid for, and steps (optional) returns the current hint steps
+ *     ({ keys, reveals: "text", text }) for hints that change as the task is played.
  * Returns:
  *   The hint element, or null when there is no hint text and nothing left to buy.
  */
-export function createQuizHint({ task, key, progress, onReveal }) {
-  const ctx = { task, progress, onReveal, steps: quizHintSteps(task, key) };
+export function createQuizHint({ task, key, progress, onReveal, steps }) {
+  const fixed = steps ? null : quizHintSteps(task, key);
+  const ctx = { task, progress, onReveal, steps: steps ?? (() => fixed) };
   if (!hasText(ctx) && !nextStep(ctx)) return null;
   ctx.box = Object.assign(document.createElement("div"), { className: "quiz-hint" });
   ctx.panel = Object.assign(document.createElement("div"), { className: "quiz-hint-panel hint-popover", hidden: true });

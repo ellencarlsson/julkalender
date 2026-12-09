@@ -184,5 +184,5 @@ export function createWalkmap({ task, key, progress, card }) {
   addJoystick(ctx);
   if (task.places) ctx.quest = addQuest({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
   start(ctx);
-  return [ctx.field];
+  return [ctx.field, ctx.quest?.hint].filter(Boolean);
 }

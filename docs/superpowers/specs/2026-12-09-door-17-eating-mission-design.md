@@ -26,7 +26,7 @@ Ellen eat at, filling a hunger bar. There are no markers: he finds the places hi
 - Sturegatan 4B and Annie each give one chokladboll: saved as `foundChokladbollar` keys
   (`17-karta|sturegatan`), counted into the hint balance next to side quests. "Rensa lucka" gives them
   back, and now also forgets the eaten places.
-- The chokladboll button top-right of the map sells one hint per chokladboll (saved with `useHint`
+- The calendar's standard chokladboll hint (quiz-hint.js, given live steps, #346) sells one hint per chokladboll (saved with `useHint`
   as `17-karta|hint-<place>`): Sturegatan 4B first while Ellen is not along, then untaken places in
   content order (food, then the treat), ICA last. Bought hints stay listed in the panel.
 

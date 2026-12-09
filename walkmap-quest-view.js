@@ -4,14 +4,9 @@
  * what was taken and P for the map position.
  */
 import { arrive, eat, fullness, nextHint } from "./lib/walkmap-quest.js";
-import { CHOKLADBOLL_QUESTION, chokladbollIcon } from "./task-ui.js";
+import { createQuizHint } from "./quiz-hint.js";
 
 const MESSAGE_SECONDS = 3;
-const HINT_TEXTS = {
-  noPoints: "Du har ätit upp alla chokladbollar 😭 Leta efter fler eller klara fler sidequests.",
-  noMore: "Det finns inga fler ledtrådar just nu.",
-  failed: "Kunde inte köpa ledtråden. Försök igen.",
-};
 const EAT_KEYS = new Set([" ", "e", "E"]);
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
@@ -52,36 +47,15 @@ function hintKey(quest, placeId) {
   return `${quest.key}|hint-${placeId}`;
 }
 
-const boughtHints = (quest) => quest.places.filter((place) => quest.progress.isWordRevealed?.(hintKey(quest, place.id)));
-
-function renderHints(quest, ...extra) {
-  const bought = boughtHints(quest).map((place) => element("p", "walkmap-hint-text", place.hint));
-  const next = nextHint(quest.places, quest.eaten, boughtHints(quest).map((place) => place.id));
-  const buy = next ? Object.assign(element("button", "walkmap-hint-buy", CHOKLADBOLL_QUESTION), { type: "button" }) : null;
-  buy?.addEventListener("click", () => buyHint(quest, next));
-  quest.hintPanel.replaceChildren(...bought, ...extra, buy ?? element("p", "", HINT_TEXTS.noMore));
-}
-
-async function buyHint(quest, place) {
-  if ((quest.progress.hintBalance?.() ?? 0) < 1) return renderHints(quest, element("p", "", HINT_TEXTS.noPoints));
-  try {
-    await quest.progress.useHint(hintKey(quest, place.id));
-    renderHints(quest);
-  } catch {
-    renderHints(quest, element("p", "", HINT_TEXTS.failed));
-  }
-}
-
-function hintControls(quest) {
-  const button = Object.assign(element("button", "walkmap-hint-button"), { type: "button" });
-  button.setAttribute("aria-label", "Ledtrådar");
-  button.append(chokladbollIcon());
-  quest.hintPanel = Object.assign(element("div", "walkmap-hint-panel"), { hidden: true });
-  button.addEventListener("click", () => {
-    quest.hintPanel.hidden = !quest.hintPanel.hidden;
-    if (!quest.hintPanel.hidden) renderHints(quest);
-  });
-  return [button, quest.hintPanel];
+/**
+ * The mission's hints as steps for the calendar's chokladboll hint: every hint bought so far, then
+ * the one the next chokladboll buys (which follows what Haris has done).
+ */
+function hintSteps(quest) {
+  const step = (place) => ({ keys: [hintKey(quest, place.id)], reveals: "text", text: place.hint });
+  const bought = quest.places.filter((place) => place.hint && quest.progress.isWordRevealed?.(hintKey(quest, place.id)));
+  const next = nextHint(quest.places, quest.eaten, bought.map((place) => place.id));
+  return [...bought, ...(next ? [next] : [])].map(step);
 }
 
 function hungerBar(quest) {
@@ -113,7 +87,8 @@ function positionReadout(field, getPosition) {
 
 /**
  * options: { field, task, key, progress, card, getPosition } where task.places lists the places.
- * Returns: { update(position), hasEllen(), ellenStart() } for the map's game loop.
+ * Returns: { update(position), hasEllen(), ellenStart() } for the map's game loop, and hint: the
+ *   calendar's chokladboll hint element to show under the map.
  */
 export function addQuest({ field, task, key, progress, card, getPosition }) {
   const saved = progress.crosswordEntries?.(key);
@@ -127,10 +102,11 @@ export function addQuest({ field, task, key, progress, card, getPosition }) {
     event.preventDefault();
     tryEat(quest, getPosition());
   });
-  field.append(hungerBar(quest), quest.message, eatButton, ...hintControls(quest), positionReadout(field, getPosition));
+  field.append(hungerBar(quest), quest.message, eatButton, positionReadout(field, getPosition));
   renderBar(quest);
   const pickups = new Set(task.places.filter((place) => place.kind === "pickup").map((place) => place.id));
   return {
+    hint: createQuizHint({ task, key, progress, steps: () => hintSteps(quest) }),
     update(position) {
       const picked = arrive(quest.places, quest.eaten, position);
       if (picked) take(quest, picked);
