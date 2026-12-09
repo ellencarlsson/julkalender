@@ -3,12 +3,11 @@
  * the arrow keys / WASD (computer). A black-and-white mask beside the map says where he can walk.
  */
 import { HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HERO_WIDTH } from "./lib/hero-sprite.js";
-import { cameraOrigin, facingFor, isSteeringKey, joystickVector, keyVector, step } from "./lib/walkmap.js";
+import { cameraOrigin, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step } from "./lib/walkmap.js";
 
 const VIEW = { width: 128, height: 128 };
 const SPEED = 34;
 const FRAME_SECONDS = 0.18;
-const FEET_HALF_WIDTH = 2;
 
 const element = (tag, className) => Object.assign(document.createElement(tag), { className });
 
@@ -25,13 +24,6 @@ function pixelReader(image) {
   const context = canvas.getContext("2d", { willReadFrequently: true });
   context.drawImage(image, 0, 0);
   return context.getImageData(0, 0, image.width, image.height).data;
-}
-
-/** The walker's position is his feet; they fit only where the mask is white under both edges. */
-function walkableCheck(mask) {
-  const data = pixelReader(mask);
-  const white = (x, y) => x >= 0 && y >= 0 && x < mask.width && y < mask.height && data[(Math.floor(y) * mask.width + Math.floor(x)) * 4] > 127;
-  return (x, y) => white(x - FEET_HALF_WIDTH, y) && white(x + FEET_HALF_WIDTH, y) && white(x, y);
 }
 
 function drawHero(context, ctx, camera) {
@@ -128,7 +120,7 @@ function buildField(ctx) {
 async function start(ctx) {
   try {
     const [map, mask] = await Promise.all([loadImage(ctx.task.map), loadImage(ctx.task.walk)]);
-    Object.assign(ctx, { map, isWalkable: walkableCheck(mask) });
+    Object.assign(ctx, { map, isWalkable: maskWalkable(pixelReader(mask), mask.width, mask.height) });
     run(ctx);
   } catch {
     ctx.field.append(Object.assign(element("p", "walkmap-error"), { textContent: "Kartan kunde inte laddas. Ladda om sidan." }));
