@@ -334,6 +334,10 @@ test("door rewards: a code digit with its position and/or an item", () => {
   assert.equal(validateDoor(door({ digit: "7", position: CODE_LENGTH + 1 })).length, 1);
   assert.equal(validateDoor(door({})).length, 1);
   assert.deepEqual(validateDoor(door({ clue: "code-title" })), []);
+  assert.deepEqual(validateDoor(door({ clue: "code-extra" })), []);
+  assert.deepEqual(validateDoor(door({ digit: "5", position: 4, row: 2 })), []);
+  assert.equal(validateDoor(door({ digit: "5", position: 5, row: 2 })).length, 1);
+  assert.equal(validateDoor(door({ digit: "5", position: 1, row: 3 })).length, 1);
   assert.equal(validateDoor(door({ clue: "code-middle" })).length, 1);
   assert.deepEqual(toDoorDocument(door({ item: popcorn })).reward, { item: popcorn });
   assert.equal("reward" in toDoorDocument(quizDoor()), false);

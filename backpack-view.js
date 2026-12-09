@@ -1,5 +1,5 @@
 /** Backpack view: the gift card code boxes and the items collected from completed doors. */
-import { CLUES, CODE_LENGTH, FIRST_HALF } from "./lib/rewards.js";
+import { CLUES, CODE_LENGTH, EXTRA_CODE_LENGTH, FIRST_HALF } from "./lib/rewards.js";
 
 const element = (id) => document.getElementById(id);
 const REWARD_ITEM = "backpack-item--reward";
@@ -7,6 +7,12 @@ const REWARD_ITEM = "backpack-item--reward";
 function codeBox(digit, index) {
   const half = index < FIRST_HALF ? "code-box--start" : "code-box--end";
   const box = Object.assign(document.createElement("li"), { className: `code-box ${half}${digit ? "" : " code-box--missing"}` });
+  box.textContent = digit ?? "?";
+  return box;
+}
+
+function extraCodeBox(digit) {
+  const box = Object.assign(document.createElement("li"), { className: `code-box${digit ? "" : " code-box--missing"}` });
   box.textContent = digit ?? "?";
   return box;
 }
@@ -44,12 +50,14 @@ function showPrize(prize) {
  *   rewards: { code, items } from collectRewards, or null while progress is loading.
  */
 export function renderBackpack(rewards) {
-  const { code, items, clues, prize } = rewards ?? { code: Array(CODE_LENGTH).fill(null), items: [], clues: new Set(), prize: null };
+  const empty = { code: Array(CODE_LENGTH).fill(null), extraCode: Array(EXTRA_CODE_LENGTH).fill(null), items: [], clues: new Set(), prize: null };
+  const { code, extraCode, items, clues, prize } = rewards ?? empty;
   showPrize(prize);
   // Which parts of the code show is styled from these flags on the section.
   CLUES.forEach((clue) => element("view-backpack").classList.toggle(`has-${clue}`, clues.has(clue)));
   element("code-boxes").replaceChildren(...code.map(codeBox));
   element("code-boxes").setAttribute("aria-label", `Hemlig kod: ${code.filter(Boolean).length} av ${CODE_LENGTH} siffror hittade`);
+  element("code-boxes-extra").replaceChildren(...extraCode.map(extraCodeBox));
   const list = element("backpack-items");
   list.querySelectorAll(`.${REWARD_ITEM}`).forEach((tile) => tile.remove());
   list.append(...items.map(itemTile));

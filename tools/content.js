@@ -1,6 +1,6 @@
 /** Validates door and final-message JSON before it is uploaded to Firestore. */
 import { DOOR_COUNT, isValidDoor } from "../lib/unlock-time.js";
-import { CLUES, CODE_LENGTH, isCodePosition, isDigit, isPrize } from "../lib/rewards.js";
+import { CLUES, CODE_LENGTH, EXTRA_CODE_LENGTH, isCodePosition, isDigit, isPrize } from "../lib/rewards.js";
 import { isValidSolution, parseGrid } from "../lib/sudoku.js";
 import { MAX_SONG_KEYS, isChord, isPianoNote, melodyNotes } from "../lib/piano.js";
 import { findWord, gridLetters } from "../lib/wordsearch.js";
@@ -430,9 +430,9 @@ function rewardErrors(reward) {
   if (reward === undefined) return [];
   if (!isPlainObject(reward)) return ["reward must be an object"];
   const errors = [];
-  const hasDigit = reward.digit !== undefined || reward.position !== undefined;
-  if (hasDigit && !(isDigit(reward.digit) && isCodePosition(reward.position))) {
-    errors.push(`reward needs both digit ("0"-"9") and position (1-${CODE_LENGTH})`);
+  const hasDigit = reward.digit !== undefined || reward.position !== undefined || reward.row !== undefined;
+  if (hasDigit && !(isDigit(reward.digit) && isCodePosition(reward.position, reward.row))) {
+    errors.push(`reward needs both digit ("0"-"9") and position (1-${CODE_LENGTH}, or 1-${EXTRA_CODE_LENGTH} with "row": 2)`);
   }
   const item = reward.item;
   const hasPicture = isPlainObject(item) && (IMAGE_PATH.test(item.image ?? "") || isNonEmptyString(item.emoji));
