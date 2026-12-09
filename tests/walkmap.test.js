@@ -33,13 +33,13 @@ test("the joystick gives a direction no longer than one", () => {
   assert.deepEqual(joystickVector(0, -80, 40), { x: 0, y: -1 });
 });
 
-test("a short drag, a third of the joystick, already walks at full speed (#354)", () => {
-  assert.deepEqual(joystickVector(12, 0, 40), { x: 1, y: 0 });
-  assert.deepEqual(joystickVector(6, 0, 40), { x: 0.5, y: 0 });
+test("barely moving the finger already walks at full speed (#354, #357)", () => {
+  assert.deepEqual(joystickVector(5, 0, 40), { x: 1, y: 0 });
+  assert.ok(Math.abs(joystickVector(0, 3, 40).y - 0.625) < 1e-9);
 });
 
 test("a tiny joystick nudge is ignored", () => {
-  assert.deepEqual(joystickVector(2, 1, 40), { x: 0, y: 0 });
+  assert.deepEqual(joystickVector(1, 0.5, 40), { x: 0, y: 0 });
 });
 
 test("arrow keys and WASD both steer, and diagonals are not faster", () => {
