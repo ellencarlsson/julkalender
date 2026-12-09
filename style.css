@@ -4485,3 +4485,94 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
   pointer-events: none;
 }
+
+/* Door 17's eating mission: hunger bar on top, messages under it, the Ät button bottom-left on phones. */
+.walkmap-hunger {
+  position: absolute;
+  top: 0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(90%, 24rem);
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(20, 14, 10, 0.6);
+  color: var(--cream);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.walkmap-hunger-track {
+  flex: 1;
+  height: 0.7rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.walkmap-hunger-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.6s ease;
+}
+
+.walkmap-hunger-percent {
+  min-width: 2.6rem;
+  text-align: right;
+}
+
+.walkmap-message {
+  position: absolute;
+  top: 3.2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 85%;
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.75rem;
+  background: rgba(20, 14, 10, 0.75);
+  color: var(--cream);
+  text-align: center;
+  pointer-events: none;
+}
+
+.walkmap-message[hidden],
+.walkmap-position[hidden] {
+  display: none;
+}
+
+.walkmap-eat {
+  display: none;
+  position: absolute;
+  left: 0.9rem;
+  bottom: 1.8rem;
+  width: 4.6rem;
+  height: 4.6rem;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  background: rgba(20, 14, 10, 0.55);
+  color: var(--cream);
+  font-size: 1.2rem;
+}
+
+@media (pointer: coarse) {
+  .walkmap-eat {
+    display: block;
+  }
+}
+
+.walkmap-position {
+  position: absolute;
+  top: 3.2rem;
+  left: 0.6rem;
+  margin: 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.4rem;
+  background: rgba(20, 14, 10, 0.75);
+  color: var(--cream);
+  font-family: monospace;
+}

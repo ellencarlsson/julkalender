@@ -307,6 +307,18 @@ function validateWalkmap(task) {
   const start = task.start;
   if (!(Array.isArray(start) && start.length === 2 && start.every((n) => Number.isInteger(n) && n >= 0))) errors.push("start must be [x, y] in map pixels");
   if (task.prompt !== undefined && !isNonEmptyString(task.prompt)) errors.push("prompt must be a non-empty string");
+  if (task.places !== undefined) errors.push(...validatePlaces(task.places));
+  return errors;
+}
+
+const PLACE_KINDS = new Set(["food", "dessert"]);
+
+function validatePlaces(places) {
+  if (!Array.isArray(places) || places.length === 0) return ["places must be a non-empty list"];
+  const valid = (place) => isNonEmptyString(place?.id) && PLACE_KINDS.has(place.kind) && isNonEmptyString(place.message)
+    && [place.x, place.y].every((n) => Number.isInteger(n) && n >= 0);
+  const errors = places.filter((place) => !valid(place)).map((place) => `place ${place?.id ?? "?"} needs id, kind food/dessert, message and whole x, y`);
+  if (!places.some((place) => place.kind === "food")) errors.push("places need at least one food place");
   return errors;
 }
 
