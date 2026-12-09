@@ -3,7 +3,7 @@
  * Ät button on phones), picking Ellen up, found chokladbollar, the place hints, the messages, saving
  * what was taken and P for the map position.
  */
-import { knock, eat, fullness, nextHint } from "./lib/walkmap-quest.js";
+import { eat, ellenAlong, fullness, knock, nextHint, remindAt } from "./lib/walkmap-quest.js";
 import { createQuizHint } from "./quiz-hint.js";
 
 const MESSAGE_SECONDS = 3;
@@ -39,6 +39,14 @@ function take(quest, result) {
   quest.eaten = result.eaten;
   renderBar(quest);
   save(quest, result).catch(() => showMessage(quest, "Kunde inte spara. Försök igen."));
+}
+
+/** Shows the treat's reminder once per visit, when Haris heads home without it. */
+function remind(quest, position) {
+  const reminder = quest.reminded ? null : remindAt(quest.places, quest.eaten, position);
+  if (!reminder) return;
+  quest.reminded = true;
+  showMessage(quest, reminder);
 }
 
 /** Space/E knocks while Haris stands at Ellen's door, and eats everywhere else. */
@@ -113,9 +121,12 @@ export function addQuest({ field, task, key, progress, card, getPosition }) {
   return {
     hint: createQuizHint({ task, key, progress, steps: () => hintSteps(quest) }),
     update(position) {
-      knockButton.hidden = !knock(quest.places, quest.eaten, position);
+      const knocked = knock(quest.places, quest.eaten, position);
+      knockButton.hidden = !knocked;
+      knockButton.textContent = knocked?.returning ? "Lämna tillbaka Ellen" : "Knacka på";
+      remind(quest, position);
     },
-    hasEllen: () => [...pickups].some((id) => quest.eaten.includes(id)),
+    hasEllen: () => ellenAlong(quest.places, quest.eaten),
     ellenStart: () => {
       const place = task.places.find((candidate) => pickups.has(candidate.id));
       return { x: place.x, y: place.y };

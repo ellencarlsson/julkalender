@@ -51,3 +51,10 @@ Haris's position is saved as `<taskKey>|position` (one "x,y" row) in the crosswo
 stops walking, when the tab is hidden and when the door is left. Opening the map again puts him back
 there if the spot is still walkable, with Ellen just behind him once she is picked up. A door reset
 clears it.
+
+## Return Ellen and the shop-window finale (#353)
+New order: knock to pick up Ellen, every restaurant, dessert at ICA, walk Ellen back to her door
+("Lämna tillbaka Ellen" button or Space/E; saved as `<pickup id>|back`, after which she is gone),
+and last the shop-window chokladboll at Annie Johanssons, which completes the level. The shop window
+is locked until Ellen is home. Once Haris is 70 m from her door the treat's `reminder` shows (once per
+visit). Hints follow the same order.
