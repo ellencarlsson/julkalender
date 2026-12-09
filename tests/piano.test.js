@@ -3,8 +3,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PIANO_NOTES, stepRows, accompanimentTimeline, chordTones, isChord, isPianoNote, pianoKeys, melodyNotes, noteFrequency, pressNote, melodyTimeline, nameForToken, replayTimeline } from "../lib/piano.js";
 
-test("the piano has the white notes D4 to A5 (#361)", () => {
-  assert.deepEqual(PIANO_NOTES.map((key) => key.note).join(" "), "D4 E4 F4 G4 A4 B4 C5 D5 E5 F5 G5 A5");
+test("the piano has the white notes D4 to C6 (#361, #363)", () => {
+  assert.deepEqual(PIANO_NOTES.map((key) => key.note).join(" "), "D4 E4 F4 G4 A4 B4 C5 D5 E5 F5 G5 A5 B5 C6");
+  assert.equal(isPianoNote("C6"), true);
+  assert.equal(isPianoNote("D6"), false);
   assert.equal(isPianoNote("D4"), true);
   assert.equal(isPianoNote("C4"), false);
   assert.equal(isPianoNote("C#5"), false);

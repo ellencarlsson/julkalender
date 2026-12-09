@@ -73,7 +73,7 @@ const validPiano = (piano) =>
 function quizExtraErrors(task) {
   const errors = [];
   if (task.piano !== undefined && !validPiano(task.piano)) {
-    errors.push('piano must be { "tempo": 120, "notes": [{ "note": "F5", "beats": 1 }, { "rest": 1 }], "chords": [{ "chord": "C", "beats": 4 }] } with at most 9 different white notes D4-A5 and chords C, Dm, Em, F, G, Am');
+    errors.push('piano must be { "tempo": 120, "notes": [{ "note": "F5", "beats": 1 }, { "rest": 1 }], "chords": [{ "chord": "C", "beats": 4 }] } with at most 9 different white notes D4-C6 and chords C, Dm, Em, F, G, Am');
   }
   if (task.hints !== undefined && (!isNonEmptyStringList(task.hints) || task.hint !== undefined)) {
     errors.push("hints must be a non-empty list of texts, and not together with hint");
