@@ -1,4 +1,4 @@
-/** Tests for the door 17 eating mission: finding a place, the hunger bar and what eating does. */
+/** Tests for the door 10 eating mission: finding a place, the hunger bar and what eating does. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ALREADY_EATEN, ALREADY_TAKEN, NOTHING_HERE, eat, ellenAlong, fullness, knock, nextHint, placeAt, standStill, storyLog } from "../lib/walkmap-quest.js";

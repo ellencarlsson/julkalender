@@ -54,6 +54,6 @@ test("a door lists the side quests it hands out", () => {
 });
 
 test("chokladbollar found in a door add to the balance (#344)", () => {
-  assert.equal(hintBalance(QUESTS, ["lol"], [], ["17-karta|sturegatan", "17-karta|annie"]), 3);
-  assert.equal(hintBalance(QUESTS, [], ["17-karta|hint-tortellini"], ["17-karta|sturegatan"]), 0);
+  assert.equal(hintBalance(QUESTS, ["lol"], [], ["10-karta|sturegatan", "10-karta|annie"]), 3);
+  assert.equal(hintBalance(QUESTS, [], ["10-karta|hint-tortellini"], ["10-karta|sturegatan"]), 0);
 });

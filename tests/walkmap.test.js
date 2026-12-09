@@ -111,7 +111,7 @@ test("a follower walks the given distance behind along the trail, and waits whil
 });
 
 test("a saved position round-trips through the crossword map's string rows (#350)", () => {
-  assert.equal(positionKey("17-karta"), "17-karta|position");
+  assert.equal(positionKey("10-karta"), "10-karta|position");
   assert.deepEqual(savedPositionRows({ x: 2654.4, y: 1184.6 }), ["2654,1185"]);
   assert.deepEqual(readPosition(["2654,1185"]), { x: 2654, y: 1185 });
 });

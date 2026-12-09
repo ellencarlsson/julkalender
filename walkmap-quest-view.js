@@ -1,5 +1,5 @@
 /**
- * Door 17's eating mission on the walkable map: the hunger bar, eating by standing still, knocking at
+ * Door 10's eating mission on the walkable map: the hunger bar, eating by standing still, knocking at
  * Ellen's door (button or Space/E), found chokladbollar, the place hints, the messages on the map and
  * in the list under it, saving what was taken and P for the map position.
  */

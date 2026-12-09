@@ -1,5 +1,7 @@
 # Walkable Jönköping map (door 17)
 
+> Moved to door 10 on 2026-12-09 (#359): the contents of doors 10 and 17 were swapped, each door keeping its reward. Task keys are now `10-karta…`; the pictures stay in `images/door-17/`.
+
 ## Why
 Door 17 (Geografi) is replaced by a game: Haris walks around a pixel-art map of Jönköping as a little
 character. Later he will walk to places on the map; this first step is only the map and walking.
