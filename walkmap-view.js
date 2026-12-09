@@ -6,8 +6,8 @@ import { ELLEN_COLOURS, ELLEN_FRAMES, HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HE
 import { addQuest } from "./walkmap-quest-view.js";
 import { cameraOrigin, extendTrail, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step, trailPoint } from "./lib/walkmap.js";
 
-// Screen pixels per map pixel: a little bigger on phones so Haris is easy to see.
-const pixelScale = () => (matchMedia("(pointer: coarse)").matches ? 2.5 : 2);
+// Screen pixels per map pixel; phones zoom out a little further so more of the map fits the small screen.
+const pixelScale = () => (matchMedia("(pointer: coarse)").matches ? 1.6 : 2);
 const SPEED = 90;
 const FRAME_SECONDS = 0.18;
 // How far behind Haris Ellen walks, in map pixels (metres), and how much trail is kept for her.
