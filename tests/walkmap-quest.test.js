@@ -1,7 +1,7 @@
 /** Tests for the door 17 eating mission: finding a place, the hunger bar and what eating does. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALREADY_EATEN, ALREADY_TAKEN, NOTHING_HERE, eat, ellenAlong, fullness, knock, nextHint, placeAt, remindAt } from "../lib/walkmap-quest.js";
+import { ALREADY_EATEN, ALREADY_TAKEN, NOTHING_HERE, eat, ellenAlong, fullness, knock, nextHint, placeAt, standStill, storyLog } from "../lib/walkmap-quest.js";
 
 const places = [
   { id: "pizza", kind: "food", x: 100, y: 100, message: "mmmm vit pizza" },
@@ -54,7 +54,7 @@ const mission = [
   { id: "pizza", kind: "food", x: 100, y: 0, message: "mmmm vit pizza", hint: "honung" },
   { id: "sushi", kind: "food", x: 200, y: 0, message: "mmmm pokebowl", hint: "favorit" },
   { id: "ica", kind: "dessert", x: 300, y: 0, message: "mmm jordgubbar", hint: "gotter" },
-  { id: "annie", kind: "treat", x: 400, y: 0, message: "Du tog chokladbollen", hint: "skyltfönster", reminder: "En chokladboll till" },
+  { id: "annie", kind: "treat", x: 400, y: 0, message: "Du tog chokladbollen", hint: "skyltfönster" },
 ];
 const fed = ["sturegatan", "pizza", "sushi", "ica"];
 const home = [...fed, "sturegatan|back"];
@@ -94,11 +94,40 @@ test("after the dessert Ellen can be walked back home, and then she is no longer
   assert.equal(ellenAlong(mission, []), false);
 });
 
-test("on the way home the shop-window chokladboll is called to mind (#353)", () => {
-  assert.equal(remindAt(mission, home, { x: 0, y: 200 }), "En chokladboll till");
-  assert.equal(remindAt(mission, home, { x: 10, y: 10 }), null);
-  assert.equal(remindAt(mission, fed, { x: 0, y: 200 }), null);
-  assert.equal(remindAt(mission, [...home, "annie"], { x: 0, y: 200 }), null);
+const story = { pickup: ["HUNGRI HUNGRI", "Stå stilla"], food: ["Gotteri gottera"], dessert: ["Klockan är mycket"], return: ["Sno en"] };
+
+test("the message list tells the story in the order things happened (#355)", () => {
+  assert.deepEqual(storyLog(mission, [], story), []);
+  assert.deepEqual(storyLog(mission, ["sturegatan", "pizza"], story), ["Du har hämtat Ellen", "HUNGRI HUNGRI", "Stå stilla", "mmmm vit pizza"]);
+  assert.deepEqual(storyLog(mission, [...home, "annie"], story), [
+    "Du har hämtat Ellen", "HUNGRI HUNGRI", "Stå stilla", "mmmm vit pizza", "mmmm pokebowl", "Gotteri gottera",
+    "mmm jordgubbar", "Klockan är mycket", "Du har lämnat tillbaka Ellen", "Sno en", "Du tog chokladbollen",
+  ]);
+});
+
+test("without story texts the list holds only the places' own messages", () => {
+  assert.deepEqual(storyLog(mission, ["sturegatan", "pizza"]), ["Du har hämtat Ellen", "mmmm vit pizza"]);
+});
+
+test("standing still on one spot for two seconds eats, once per stop (#355)", () => {
+  let state = standStill(null, { x: 5, y: 5 }, 0);
+  state = standStill(state, { x: 9, y: 5 }, 100);
+  assert.equal(standStill(state, { x: 9, y: 5 }, 1900).fire, false);
+  state = standStill(state, { x: 9, y: 5 }, 2100);
+  assert.equal(state.fire, true);
+  assert.equal(standStill(state, { x: 9, y: 5 }, 5000).fire, false);
+});
+
+test("walking on starts the two seconds over", () => {
+  let state = standStill(standStill(null, { x: 0, y: 0 }, 0), { x: 1, y: 0 }, 0);
+  state = standStill(state, { x: 40, y: 0 }, 1500);
+  assert.equal(standStill(state, { x: 40, y: 0 }, 2500).fire, false);
+  assert.equal(standStill(state, { x: 40, y: 0 }, 3600).fire, true);
+});
+
+test("standing where the map opened never eats until Haris has walked", () => {
+  const state = standStill(null, { x: 5, y: 5 }, 0);
+  assert.equal(standStill(state, { x: 5, y: 5 }, 9000).fire, false);
 });
 
 test("Ellen and the treat do not fill the hunger bar", () => {

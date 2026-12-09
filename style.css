@@ -4546,33 +4546,16 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   background: rgba(20, 14, 10, 0.75);
   color: var(--walkmap-text);
   text-align: center;
+  white-space: pre-line;
   pointer-events: none;
 }
 
 .walkmap-message[hidden],
+.walkmap-hunger[hidden],
+.walkmap-log[hidden],
 .walkmap-knock[hidden],
 .walkmap-position[hidden] {
   display: none;
-}
-
-.walkmap-eat {
-  display: none;
-  position: absolute;
-  left: 0.9rem;
-  bottom: 1.8rem;
-  width: 4.6rem;
-  height: 4.6rem;
-  border: 2px solid rgba(255, 255, 255, 0.7);
-  border-radius: 50%;
-  background: rgba(20, 14, 10, 0.55);
-  color: var(--walkmap-text);
-  font-size: 1.2rem;
-}
-
-@media (pointer: coarse) {
-  .walkmap-eat {
-    display: block;
-  }
 }
 
 /* Shown on every device while Haris stands at Ellen's door. */
@@ -4600,4 +4583,21 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   background: rgba(20, 14, 10, 0.75);
   color: var(--walkmap-text);
   font-family: monospace;
+}
+
+/* Door 17's messages under the map, oldest first; the newest is in bold. */
+.walkmap-log {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.walkmap-log-line {
+  padding: 0.15rem 0;
+  color: var(--cream-muted);
+}
+
+.walkmap-log-line:last-child {
+  color: var(--cream);
+  font-weight: 700;
 }

@@ -308,19 +308,24 @@ function validateWalkmap(task) {
   if (!(Array.isArray(start) && start.length === 2 && start.every((n) => Number.isInteger(n) && n >= 0))) errors.push("start must be [x, y] in map pixels");
   if (task.prompt !== undefined && !isNonEmptyString(task.prompt)) errors.push("prompt must be a non-empty string");
   if (task.places !== undefined) errors.push(...validatePlaces(task.places));
+  if (task.milestones !== undefined && !validMilestones(task.milestones)) errors.push("milestones must map pickup, food, dessert and return to lists of texts");
   return errors;
 }
 
 const PLACE_KINDS = new Set(["food", "dessert", "pickup", "treat"]);
-// A pickup's returnMessage shows when Ellen is walked home; a treat's reminder on the way home without it.
-const OPTIONAL_PLACE_TEXTS = ["hint", "returnMessage", "reminder"];
+// A pickup's returnMessage shows when Ellen is walked home.
+const OPTIONAL_PLACE_TEXTS = ["hint", "returnMessage"];
+const MILESTONES = new Set(["pickup", "food", "dessert", "return"]);
+
+const validMilestones = (milestones) => typeof milestones === "object" && milestones !== null && !Array.isArray(milestones)
+  && Object.entries(milestones).every(([step, texts]) => MILESTONES.has(step) && Array.isArray(texts) && texts.every(isNonEmptyString));
 
 function validatePlaces(places) {
   if (!Array.isArray(places) || places.length === 0) return ["places must be a non-empty list"];
   const valid = (place) => isNonEmptyString(place?.id) && PLACE_KINDS.has(place.kind) && isNonEmptyString(place.message)
     && [place.x, place.y].every((n) => Number.isInteger(n) && n >= 0) && OPTIONAL_PLACE_TEXTS.every((field) => place[field] === undefined || isNonEmptyString(place[field]));
   const errors = places.filter((place) => !valid(place))
-    .map((place) => `place ${place?.id ?? "?"} needs id, kind food/dessert/pickup/treat, message, whole x, y and text hint, returnMessage, reminder if any`);
+    .map((place) => `place ${place?.id ?? "?"} needs id, kind food/dessert/pickup/treat, message, whole x, y and text hint, returnMessage if any`);
   if (!places.some((place) => place.kind === "food")) errors.push("places need at least one food place");
   return errors;
 }
