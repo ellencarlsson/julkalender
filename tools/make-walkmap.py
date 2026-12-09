@@ -29,9 +29,9 @@ RAIL = (110, 96, 86)
 ROOFS = [(168, 84, 72), (150, 110, 96), (120, 120, 132), (176, 128, 88), (132, 92, 84)]
 
 ROAD_WIDTHS = {
-    "motorway": 7, "trunk": 7, "primary": 6, "secondary": 6, "tertiary": 5, "motorway_link": 4,
-    "secondary_link": 4, "tertiary_link": 4, "unclassified": 4, "residential": 4, "living_street": 4,
-    "pedestrian": 4, "service": 3, "track": 2,
+    "motorway": 12, "trunk": 12, "primary": 11, "secondary": 11, "tertiary": 10, "motorway_link": 9,
+    "secondary_link": 9, "tertiary_link": 9, "unclassified": 9, "residential": 9, "living_street": 9,
+    "pedestrian": 9, "service": 5, "track": 4,
 }
 PATH_TYPES = {"footway", "path", "cycleway", "steps", "corridor", "bridleway"}
 GREEN = {("leisure", "park"), ("leisure", "garden"), ("leisure", "playground"), ("leisure", "pitch"),
@@ -121,7 +121,7 @@ def road_width(tags):
 
 
 def path_width(tags):
-    return 2 if tags.get("highway") in PATH_TYPES else 0
+    return 4 if tags.get("highway") in PATH_TYPES else 0
 
 
 def rail_width(tags):
@@ -140,10 +140,13 @@ def draw_buildings(image, walk, ways, nodes):
         mask.polygon(outline, fill=0)
 
 
-def open_streets(walk, ways, nodes):
-    """Keeps every street walkable, so passages under buildings and covered streets do not cut the way off."""
-    draw = ImageDraw.Draw(walk)
-    draw_lines(draw, ways, nodes, lambda tags: 2 if road_width(tags) or path_width(tags) else 0, 255)
+def draw_streets(image, walk, ways, nodes):
+    """Streets are drawn much wider than in reality and on top of buildings, so they are easy to walk along."""
+    draw, mask = ImageDraw.Draw(image), ImageDraw.Draw(walk)
+    draw_lines(draw, ways, nodes, rail_width, RAIL)
+    for width_of, colour in ((path_width, PATH), (road_width, ROAD)):
+        draw_lines(draw, ways, nodes, width_of, colour)
+        draw_lines(mask, ways, nodes, width_of, 255)
 
 
 def texture(image):
@@ -173,12 +176,9 @@ def render(data_path):
     fill_areas(draw, ways, nodes, TREES, FOREST)
     fill_areas(draw, ways, nodes, {("natural", "beach"), ("natural", "sand")}, SAND)
     draw_water(draw, ways, nodes, relations)
-    draw_lines(draw, ways, nodes, rail_width, RAIL)
-    draw_lines(draw, ways, nodes, path_width, PATH)
-    draw_lines(draw, ways, nodes, road_width, ROAD)
     walk = blocked_mask(image)
     draw_buildings(image, walk, ways, nodes)
-    open_streets(walk, ways, nodes)
+    draw_streets(image, walk, ways, nodes)
     texture(image)
     return image, walk
 
