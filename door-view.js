@@ -96,7 +96,7 @@ function statementList(statements) {
 }
 
 /** Task types that place their own chokladboll hint; every other type gets the text hint added here. */
-const OWN_HINT = new Set(["quiz", "pick", "sudoku", "crossword"]);
+const OWN_HINT = new Set(["quiz", "pick", "sudoku", "crossword", "walkmap"]);
 
 /** Each task type's own controls; every builder returns the elements to append to the card. */
 const TASK_BUILDERS = {
