@@ -1,7 +1,7 @@
 /** Tests for the door 17 eating mission: finding a place, the hunger bar and what eating does. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALREADY_EATEN, ALREADY_TAKEN, NEED_PICKUP, NOTHING_HERE, NOT_FULL_YET, arrive, eat, fullness, nextHint, placeAt } from "../lib/walkmap-quest.js";
+import { ALREADY_EATEN, ALREADY_TAKEN, NOTHING_HERE, arrive, eat, fullness, nextHint, placeAt } from "../lib/walkmap-quest.js";
 
 const places = [
   { id: "pizza", kind: "food", x: 100, y: 100, message: "mmmm vit pizza" },
@@ -36,8 +36,8 @@ test("there is nothing to eat between the places", () => {
   assert.deepEqual(eat(places, [], { x: 300, y: 300 }), { eaten: [], message: NOTHING_HERE, done: false });
 });
 
-test("dessert waits until every food place is eaten", () => {
-  assert.deepEqual(eat(places, ["pizza"], { x: 900, y: 100 }), { eaten: ["pizza"], message: NOT_FULL_YET, done: false });
+test("dessert is locked, and says nothing is there, until every food place is eaten (#347)", () => {
+  assert.deepEqual(eat(places, ["pizza"], { x: 900, y: 100 }), { eaten: ["pizza"], message: NOTHING_HERE, done: false });
 });
 
 test("dessert at 99% completes the mission", () => {
@@ -57,9 +57,9 @@ const mission = [
   { id: "annie", kind: "treat", x: 400, y: 0, message: "Du tog chokladbollen", hint: "skyltfönster" },
 ];
 
-test("nothing can be eaten before Ellen is picked up (#344)", () => {
-  assert.deepEqual(eat(mission, [], { x: 100, y: 0 }), { eaten: [], message: NEED_PICKUP, done: false });
-  assert.deepEqual(eat(mission, [], { x: 400, y: 0 }), { eaten: [], message: NEED_PICKUP, done: false });
+test("before Ellen is picked up every place says nothing is there (#344, #347)", () => {
+  assert.deepEqual(eat(mission, [], { x: 100, y: 0 }), { eaten: [], message: NOTHING_HERE, done: false });
+  assert.deepEqual(eat(mission, [], { x: 400, y: 0 }), { eaten: [], message: NOTHING_HERE, done: false });
 });
 
 test("walking to the pickup place picks Ellen up and gives a chokladboll", () => {
@@ -94,4 +94,13 @@ test("later hints go to places not taken yet, the dessert last", () => {
 test("no hint is sold twice, and none when everything is taken", () => {
   assert.equal(nextHint(mission, ["sturegatan"], ["sturegatan", "pizza"])?.id, "sushi");
   assert.equal(nextHint(mission, ["sturegatan", "pizza", "sushi", "annie", "ica"], ["sturegatan"]), null);
+});
+
+test("a locked place next door does not hide an open one (#347)", () => {
+  const street = [
+    { id: "ellen", kind: "pickup", x: 0, y: 500, message: "Ellen" },
+    { id: "pizza", kind: "food", x: 100, y: 100, message: "mmmm vit pizza" },
+    { id: "ica", kind: "dessert", x: 120, y: 100, message: "mmm jordgubbar" },
+  ];
+  assert.equal(eat(street, ["ellen"], { x: 118, y: 100 }).message, "mmmm vit pizza");
 });
