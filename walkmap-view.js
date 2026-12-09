@@ -176,7 +176,7 @@ function addJoystick(ctx) {
 function buildField(ctx) {
   ctx.field = element("div", "walkmap-field");
   ctx.field.tabIndex = 0;
-  ctx.field.setAttribute("aria-label", "Karta över Jönköping. Gå med piltangenterna, WASD eller spaken nere till höger. Ät med mellanslag, E eller Ät-knappen.");
+  ctx.field.setAttribute("aria-label", "Karta över Jönköping. Gå med piltangenterna, WASD eller spaken nere till höger. Ät genom att stå still i två sekunder utanför ett ställe.");
   ctx.canvas = element("canvas", "walkmap-canvas");
   ctx.stickBase = element("div", "walkmap-stick");
   ctx.stickKnob = element("div", "walkmap-stick-knob");
@@ -210,5 +210,5 @@ export function createWalkmap({ task, key, progress, card }) {
   addJoystick(ctx);
   if (task.places) ctx.quest = addQuest({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
   start(ctx);
-  return [ctx.field, ctx.quest?.hint].filter(Boolean);
+  return [ctx.field, ctx.quest?.log, ctx.quest?.hint].filter(Boolean);
 }

@@ -58,3 +58,12 @@ New order: knock to pick up Ellen, every restaurant, dessert at ICA, walk Ellen 
 and last the shop-window chokladboll at Annie Johanssons, which completes the level. The shop window
 is locked until Ellen is home. Once Haris is 70 m from her door the treat's `reminder` shows (once per
 visit). Hints follow the same order.
+
+## Standing still to eat, milestone messages (#355)
+- No eat button. Two seconds standing still on one spot outside a place eats there (or says why not);
+  the spot where the map opened never counts until Haris has walked. Ellen's door keeps its button.
+- The hunger bar shows only once Ellen is picked up.
+- Every message is kept in a list under the map, oldest first and the newest in bold, rebuilt from the
+  saved steps (`storyLog`). The task's `milestones` ({ pickup, food, dessert, return }) add texts
+  after picking Ellen up, the last restaurant, the dessert and walking her home. This replaces the
+  treat's `reminder` from #353.
