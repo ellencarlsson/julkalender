@@ -127,7 +127,7 @@ function addJoystick(ctx) {
 function buildField(ctx) {
   ctx.field = element("div", "walkmap-field");
   ctx.field.tabIndex = 0;
-  ctx.field.setAttribute("aria-label", "Karta över Jönköping. Gå med piltangenterna, WASD eller spaken i hörnet. Tryck på kartan för helskärm på mobilen.");
+  ctx.field.setAttribute("aria-label", "Karta över Jönköping. Gå med piltangenterna, WASD eller spaken nere till höger. Tryck på kartan för helskärm på mobilen.");
   ctx.canvas = element("canvas", "walkmap-canvas");
   ctx.stickBase = element("div", "walkmap-stick");
   ctx.stickKnob = element("div", "walkmap-stick-knob");
