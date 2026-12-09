@@ -3,7 +3,7 @@
  * Ät button on phones), picking Ellen up, found chokladbollar, the place hints, the messages, saving
  * what was taken and P for the map position.
  */
-import { arrive, eat, fullness, nextHint } from "./lib/walkmap-quest.js";
+import { knock, eat, fullness, nextHint } from "./lib/walkmap-quest.js";
 import { createQuizHint } from "./quiz-hint.js";
 
 const MESSAGE_SECONDS = 3;
@@ -41,7 +41,10 @@ function take(quest, result) {
   save(quest, result).catch(() => showMessage(quest, "Kunde inte spara. Försök igen."));
 }
 
-const tryEat = (quest, position) => take(quest, eat(quest.places, quest.eaten, position));
+/** Space/E knocks while Haris stands at Ellen's door, and eats everywhere else. */
+function act(quest, position) {
+  take(quest, knock(quest.places, quest.eaten, position) ?? eat(quest.places, quest.eaten, position));
+}
 
 function hintKey(quest, placeId) {
   return `${quest.key}|hint-${placeId}`;
@@ -96,20 +99,21 @@ export function addQuest({ field, task, key, progress, card, getPosition }) {
   quest.message = Object.assign(element("p", "walkmap-message"), { hidden: true });
   quest.message.setAttribute("role", "status");
   const eatButton = Object.assign(element("button", "walkmap-eat", "Ät"), { type: "button" });
-  eatButton.addEventListener("click", () => tryEat(quest, getPosition()));
+  eatButton.addEventListener("click", () => act(quest, getPosition()));
+  const knockButton = Object.assign(element("button", "walkmap-knock", "Knacka på"), { type: "button", hidden: true });
+  knockButton.addEventListener("click", () => act(quest, getPosition()));
   field.addEventListener("keydown", (event) => {
     if (!EAT_KEYS.has(event.key) || event.repeat) return;
     event.preventDefault();
-    tryEat(quest, getPosition());
+    act(quest, getPosition());
   });
-  field.append(hungerBar(quest), quest.message, eatButton, positionReadout(field, getPosition));
+  field.append(hungerBar(quest), quest.message, eatButton, knockButton, positionReadout(field, getPosition));
   renderBar(quest);
   const pickups = new Set(task.places.filter((place) => place.kind === "pickup").map((place) => place.id));
   return {
     hint: createQuizHint({ task, key, progress, steps: () => hintSteps(quest) }),
     update(position) {
-      const picked = arrive(quest.places, quest.eaten, position);
-      if (picked) take(quest, picked);
+      knockButton.hidden = !knock(quest.places, quest.eaten, position);
     },
     hasEllen: () => [...pickups].some((id) => quest.eaten.includes(id)),
     ellenStart: () => {

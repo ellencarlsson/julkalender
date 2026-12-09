@@ -1,7 +1,7 @@
 /** Tests for the door 17 eating mission: finding a place, the hunger bar and what eating does. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALREADY_EATEN, ALREADY_TAKEN, NOTHING_HERE, arrive, eat, fullness, nextHint, placeAt } from "../lib/walkmap-quest.js";
+import { ALREADY_EATEN, ALREADY_TAKEN, NOTHING_HERE, eat, fullness, knock, nextHint, placeAt } from "../lib/walkmap-quest.js";
 
 const places = [
   { id: "pizza", kind: "food", x: 100, y: 100, message: "mmmm vit pizza" },
@@ -62,10 +62,10 @@ test("before Ellen is picked up every place says nothing is there (#344, #347)",
   assert.deepEqual(eat(mission, [], { x: 400, y: 0 }), { eaten: [], message: NOTHING_HERE, done: false });
 });
 
-test("walking to the pickup place picks Ellen up and gives a chokladboll", () => {
-  assert.deepEqual(arrive(mission, [], { x: 5, y: 5 }), { eaten: ["sturegatan"], message: "Du har hämtat Ellen", chokladboll: "sturegatan" });
-  assert.equal(arrive(mission, ["sturegatan"], { x: 5, y: 5 }), null);
-  assert.equal(arrive(mission, [], { x: 100, y: 0 }), null);
+test("knocking at the pickup place picks Ellen up and gives a chokladboll (#352)", () => {
+  assert.deepEqual(knock(mission, [], { x: 5, y: 5 }), { eaten: ["sturegatan"], message: "Du har hämtat Ellen", chokladboll: "sturegatan" });
+  assert.equal(knock(mission, ["sturegatan"], { x: 5, y: 5 }), null);
+  assert.equal(knock(mission, [], { x: 100, y: 0 }), null);
 });
 
 test("the treat gives a chokladboll once, after Ellen", () => {
