@@ -30,8 +30,12 @@ test("the camera never shows past the map's edges", () => {
 });
 
 test("the joystick gives a direction no longer than one", () => {
-  assert.deepEqual(joystickVector(20, 0, 40), { x: 0.5, y: 0 });
   assert.deepEqual(joystickVector(0, -80, 40), { x: 0, y: -1 });
+});
+
+test("a short drag, a third of the joystick, already walks at full speed (#354)", () => {
+  assert.deepEqual(joystickVector(12, 0, 40), { x: 1, y: 0 });
+  assert.deepEqual(joystickVector(6, 0, 40), { x: 0.5, y: 0 });
 });
 
 test("a tiny joystick nudge is ignored", () => {
