@@ -15,7 +15,7 @@ import sys
 from PIL import Image, ImageDraw
 
 SOUTH, WEST, NORTH, EAST = 57.764, 14.140, 57.791, 14.210
-METERS_PER_PIXEL = 3
+METERS_PER_PIXEL = 1.5
 EARTH_METERS_PER_DEGREE = 111320
 
 GROUND = (196, 186, 150)
@@ -29,9 +29,9 @@ RAIL = (110, 96, 86)
 ROOFS = [(168, 84, 72), (150, 110, 96), (120, 120, 132), (176, 128, 88), (132, 92, 84)]
 
 ROAD_WIDTHS = {
-    "motorway": 12, "trunk": 12, "primary": 11, "secondary": 11, "tertiary": 10, "motorway_link": 9,
-    "secondary_link": 9, "tertiary_link": 9, "unclassified": 9, "residential": 9, "living_street": 9,
-    "pedestrian": 9, "service": 5, "track": 4,
+    "motorway": 14, "trunk": 14, "primary": 12, "secondary": 12, "tertiary": 10, "motorway_link": 8,
+    "secondary_link": 8, "tertiary_link": 8, "unclassified": 8, "residential": 8, "living_street": 8,
+    "pedestrian": 8, "service": 6, "track": 4,
 }
 PATH_TYPES = {"footway", "path", "cycleway", "steps", "corridor", "bridleway"}
 GREEN = {("leisure", "park"), ("leisure", "garden"), ("leisure", "playground"), ("leisure", "pitch"),
@@ -125,7 +125,7 @@ def path_width(tags):
 
 
 def rail_width(tags):
-    return 2 if tags.get("railway") == "rail" else 0
+    return 4 if tags.get("railway") == "rail" else 0
 
 
 def draw_buildings(image, walk, ways, nodes):
@@ -140,22 +140,23 @@ def draw_buildings(image, walk, ways, nodes):
         mask.polygon(outline, fill=0)
 
 
-def draw_streets(image, walk, ways, nodes):
-    """Streets are drawn much wider than in reality and on top of buildings, so they are easy to walk along."""
-    draw, mask = ImageDraw.Draw(image), ImageDraw.Draw(walk)
-    draw_lines(draw, ways, nodes, rail_width, RAIL)
+def draw_streets(draw, ways, nodes, fill=None):
+    """Draws rails, paths and roads; with fill, only paths and roads, all in that one colour (for the walk mask)."""
+    if fill is None:
+        draw_lines(draw, ways, nodes, rail_width, RAIL)
     for width_of, colour in ((path_width, PATH), (road_width, ROAD)):
-        draw_lines(draw, ways, nodes, width_of, colour)
-        draw_lines(mask, ways, nodes, width_of, 255)
+        draw_lines(draw, ways, nodes, width_of, fill if fill is not None else colour)
 
 
 def texture(image):
-    """Speckles every pixel slightly lighter or darker so flat areas read as pixel art, not vector fills."""
+    """Speckles 2x2 blocks slightly lighter or darker so flat areas read as pixel art, not vector fills."""
     noise, pixels = random.Random(9), image.load()
-    for y in range(image.height):
-        for x in range(image.width):
+    for top in range(0, image.height, 2):
+        for left in range(0, image.width, 2):
             delta = noise.choice((-10, 0, 0, 0, 8))
-            pixels[x, y] = tuple(max(0, min(255, c + delta)) for c in pixels[x, y])
+            for x, y in ((left, top), (left + 1, top), (left, top + 1), (left + 1, top + 1)):
+                if x < image.width and y < image.height:
+                    pixels[x, y] = tuple(max(0, min(255, c + delta)) for c in pixels[x, y])
 
 
 def blocked_mask(image):
@@ -177,8 +178,10 @@ def render(data_path):
     fill_areas(draw, ways, nodes, {("natural", "beach"), ("natural", "sand")}, SAND)
     draw_water(draw, ways, nodes, relations)
     walk = blocked_mask(image)
+    draw_streets(draw, ways, nodes)
     draw_buildings(image, walk, ways, nodes)
-    draw_streets(image, walk, ways, nodes)
+    # Streets stay walkable where a building covers them, so passages and covered streets do not cut the way off.
+    draw_streets(ImageDraw.Draw(walk), ways, nodes, fill=255)
     texture(image)
     return image, walk
 

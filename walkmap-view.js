@@ -6,7 +6,7 @@ import { HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HERO_WIDTH } from "./lib/hero-s
 import { cameraOrigin, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step } from "./lib/walkmap.js";
 
 const VIEW = { width: 128, height: 128 };
-const SPEED = 34;
+const SPEED = 60;
 const FRAME_SECONDS = 0.18;
 
 const element = (tag, className) => Object.assign(document.createElement(tag), { className });
