@@ -11,7 +11,9 @@ character. Later he will walk to places on the map; this first step is only the 
   really are. A one-off script (`tools/make-walkmap.py`, PIL like the parchment script) turns Overpass
   API data into the map PNG plus a black-and-white walk mask; both are committed, so nothing is fetched
   while playing.
-- One map pixel = 1.5 m (2770 x 2004 px), so streets are wide next to the walker without shrinking buildings (#339); the view shows 128 x 128 map pixels, scaled up with
+- One map pixel = 1 m (4155 x 3006 px), so buildings are big and streets are wide next to the walker
+  (#339, #340). The window fills the door column (76rem wide on a computer) and most of the screen
+  height; it shows as many map pixels as fit at 2 screen px each (2.5 on phones), scaled up with
   `image-rendering: pixelated`.
 - Free movement; water and buildings block, everything else is walkable. Moving into a wall slides along it, and walking into a slanted wall or a corner glides up to 45° to the side.
 - The camera follows the character and shows a section of the map around him, inside the task card.

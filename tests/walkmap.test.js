@@ -57,9 +57,9 @@ test("only arrow keys and WASD count as steering keys", () => {
   assert.equal(isSteeringKey("Enter"), false);
 });
 
-/** RGBA pixels for a mask from rows where "#" is blocked and "." is walkable. */
+/** One byte per mask pixel from rows where "#" is blocked and "." is walkable. */
 function maskData(rows) {
-  return Uint8ClampedArray.from(rows.join("").split("").flatMap((cell) => (cell === "#" ? [0, 0, 0, 255] : [255, 255, 255, 255])));
+  return Uint8Array.from(rows.join("").split(""), (cell) => (cell === "#" ? 0 : 1));
 }
 
 test("a street one pixel wide between buildings is walkable (regression #335)", () => {

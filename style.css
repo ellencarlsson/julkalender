@@ -4410,11 +4410,17 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   justify-self: start;
 }
 
-/* Walkable Jönköping map (door 17). */
+/* Walkable Jönköping map (door 17). On a computer the door column widens so more of the map shows. */
+@media (min-width: 64rem) {
+  #signed-in > #view-door:has(.walkmap-field) {
+    max-width: 76rem;
+  }
+}
+
 .walkmap-field {
   position: relative;
-  aspect-ratio: 1;
-  width: min(100%, 32rem, 70vh);
+  width: 100%;
+  height: min(72vh, 48rem);
   margin: 0.5rem auto 0;
   overflow: hidden;
   border-radius: 0.75rem;
