@@ -136,6 +136,7 @@ check "puzzle-view.js has valid syntax" check_js_syntax puzzle-view.js
 check "hotspot-view.js has valid syntax" check_js_syntax hotspot-view.js
 check "ticket-view.js has valid syntax" check_js_syntax ticket-view.js
 check "grouping-view.js has valid syntax" check_js_syntax grouping-view.js
+check "walkmap-view.js has valid syntax" check_js_syntax walkmap-view.js
 check "all local imports exist" check_local_imports
 check "unit tests pass" node --test "tests/*.test.js"
 

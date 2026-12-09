@@ -302,6 +302,14 @@ function validateHotspot(task) {
 }
 
 /** rows are equally long strings of letters; every word must be written somewhere in them. */
+function validateWalkmap(task) {
+  const errors = ["map", "walk"].filter((field) => !IMAGE_PATH.test(task[field] ?? "")).map((field) => `${field} must be a path like images/name.png`);
+  const start = task.start;
+  if (!(Array.isArray(start) && start.length === 2 && start.every((n) => Number.isInteger(n) && n >= 0))) errors.push("start must be [x, y] in map pixels");
+  if (task.prompt !== undefined && !isNonEmptyString(task.prompt)) errors.push("prompt must be a non-empty string");
+  return errors;
+}
+
 function validateWordSearch(task) {
   const rows = Array.isArray(task.rows) ? task.rows : [];
   const grid = gridLetters(rows.filter((row) => typeof row === "string"));
@@ -327,6 +335,7 @@ const TASK_VALIDATORS = {
   hotspot: validateHotspot,
   grouping: validateGrouping,
   wordsearch: validateWordSearch,
+  walkmap: validateWalkmap,
 };
 export const TASK_TYPES = Object.keys(TASK_VALIDATORS);
 

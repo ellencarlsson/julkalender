@@ -495,3 +495,10 @@ test("a piano song may be made of chords, but not mixed with notes", () => {
   assert.match(validateDoor(quizDoor({ piano: { tempo: 90, notes: [{ chord: "F", beats: 2 }, { note: "F5", beats: 1 }] } })).join(), /piano/);
   assert.match(validateDoor(quizDoor({ piano: { tempo: 90, notes: [{ chord: "H7", beats: 2 }] } })).join(), /piano/);
 });
+
+test("a walkable map needs its map, its walk mask and a start point", () => {
+  const walkmap = { id: "karta", type: "walkmap", map: "images/door-17/map.png", walk: "images/door-17/walk.png", start: [427, 333] };
+  assert.deepEqual(validateDoor({ door: 17, tasks: [walkmap] }), []);
+  assert.match(validateDoor({ door: 17, tasks: [{ ...walkmap, start: [1.5, 2] }] }).join(), /start must be/);
+  assert.match(validateDoor({ door: 17, tasks: [{ ...walkmap, walk: "map.png" }] }).join(), /walk must be/);
+});

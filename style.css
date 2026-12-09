@@ -4409,3 +4409,73 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 .piano-replay {
   justify-self: start;
 }
+
+/* Walkable Jönköping map (door 17). */
+.walkmap-field {
+  position: relative;
+  aspect-ratio: 1;
+  width: min(100%, 32rem, 70vh);
+  margin: 0.5rem auto 0;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 12px rgba(58, 39, 22, 0.3);
+  touch-action: none;
+  user-select: none;
+}
+
+.walkmap-field:focus-visible {
+  outline: 3px solid var(--gold);
+}
+
+.walkmap-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.walkmap-stick {
+  display: none;
+  position: absolute;
+  left: 0.9rem;
+  bottom: 0.9rem;
+  width: 6.5rem;
+  height: 6.5rem;
+  border-radius: 50%;
+  background: rgba(20, 14, 10, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  touch-action: none;
+}
+
+@media (pointer: coarse) {
+  .walkmap-stick {
+    display: grid;
+    place-items: center;
+  }
+}
+
+.walkmap-stick-knob {
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.walkmap-error {
+  position: absolute;
+  inset: auto 0 1rem;
+  text-align: center;
+}
+
+.walkmap-credit {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.2rem;
+  margin: 0;
+  font-size: 0.65rem;
+  color: rgba(255, 255, 255, 0.8);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
