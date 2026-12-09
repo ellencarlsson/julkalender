@@ -4418,6 +4418,10 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 }
 
 .walkmap-field {
+  /* Fixed colours: inside a door the parchment theme turns --cream dark and --gold red, which
+     disappear against the dark overlays on the map. */
+  --walkmap-text: #fdf6e3;
+  --walkmap-accent: #f2c14e;
   position: relative;
   width: 100%;
   height: min(72vh, 48rem);
@@ -4430,7 +4434,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 }
 
 .walkmap-field:focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--walkmap-accent);
 }
 
 .walkmap-canvas {
@@ -4502,9 +4506,10 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   width: min(90%, 24rem);
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
-  background: rgba(20, 14, 10, 0.6);
-  color: var(--cream);
-  font-size: 0.85rem;
+  background: rgba(20, 14, 10, 0.78);
+  color: var(--walkmap-text);
+  font-size: 0.9rem;
+  font-weight: 700;
   pointer-events: none;
 }
 
@@ -4513,14 +4518,14 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   height: 0.7rem;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.3);
 }
 
 .walkmap-hunger-fill {
   display: block;
   width: 0;
   height: 100%;
-  background: var(--gold);
+  background: var(--walkmap-accent);
   transition: width 0.6s ease;
 }
 
@@ -4539,7 +4544,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   padding: 0.5rem 0.9rem;
   border-radius: 0.75rem;
   background: rgba(20, 14, 10, 0.75);
-  color: var(--cream);
+  color: var(--walkmap-text);
   text-align: center;
   pointer-events: none;
 }
@@ -4559,7 +4564,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   border: 2px solid rgba(255, 255, 255, 0.7);
   border-radius: 50%;
   background: rgba(20, 14, 10, 0.55);
-  color: var(--cream);
+  color: var(--walkmap-text);
   font-size: 1.2rem;
 }
 
@@ -4577,6 +4582,6 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   padding: 0.2rem 0.5rem;
   border-radius: 0.4rem;
   background: rgba(20, 14, 10, 0.75);
-  color: var(--cream);
+  color: var(--walkmap-text);
   font-family: monospace;
 }
