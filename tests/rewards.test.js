@@ -1,7 +1,7 @@
 /** Tests for collecting backpack rewards from completed doors. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CODE_LENGTH, FIRST_HALF, codeRewardLines, collectRewards, isPrize } from "../lib/rewards.js";
+import { CODE_LENGTH, EXTRA_CODE_LENGTH, FIRST_HALF, codeRewardLines, collectRewards, isPrize } from "../lib/rewards.js";
 
 const POPCORN = { name: "Popcorn", image: "images/items/popcorn.webp" };
 const DRICKA = { name: "Dricka", image: "images/items/dricka.webp" };
@@ -75,4 +75,20 @@ test("the prize carries no code, so the ticket never shows one", () => {
 test("the code has the 16 digits of the gift card, split 8 and 8", () => {
   assert.equal(CODE_LENGTH, 16);
   assert.equal(FIRST_HALF, 8);
+});
+
+test("the code-extra clue reveals a second row of four boxes (#364)", () => {
+  const { clues, extraCode } = collectRewards([[15, door({ clue: "code-extra" })]], progressWith("15-a"));
+  assert.deepEqual([...clues], ["code-extra"]);
+  assert.deepEqual(extraCode, [null, null, null, null]);
+  assert.equal(EXTRA_CODE_LENGTH, 4);
+  assert.deepEqual(codeRewardLines({ clue: "code-extra" }), ["Ny kodrad"]);
+});
+
+test("a digit with row 2 lands on the second code row, not the gift card code", () => {
+  const { code, extraCode } = collectRewards([[16, door({ digit: "5", position: 2, row: 2 })]], progressWith("16-a"));
+  assert.ok(code.every((digit) => digit === null));
+  assert.deepEqual(extraCode, [null, "5", null, null]);
+  const broken = collectRewards([[16, door({ digit: "5", position: 5, row: 2 })]], progressWith("16-a"));
+  assert.ok(broken.extraCode.every((digit) => digit === null));
 });

@@ -2431,6 +2431,11 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font-size: clamp(0.9rem, 4vw, 2rem);
 }
 
+/* The second code row (#364) sits on its own line below the gift card code. */
+.code-boxes--extra {
+  margin-top: 0.6rem;
+}
+
 .code-box--missing {
   border-style: dashed;
   color: var(--cream-muted);
@@ -2575,7 +2580,8 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 
 /* Backpack clues (#164): the code shows part by part as clues are found; empty until then. */
 #view-backpack:not(.has-code-title) .code-title,
-#view-backpack:not(.has-code-start, .has-code-end, .has-code-title) .code-part,
+#view-backpack:not(.has-code-start, .has-code-end, .has-code-title, .has-code-extra) .code-part,
+#view-backpack:not(.has-code-extra) .code-boxes--extra,
 .backpack-item--chokladboll[data-count="0"],
 .items-part:not(:has(.backpack-item--reward, .backpack-item--chokladboll:not([data-count="0"]))) {
   display: none;
@@ -2594,7 +2600,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font-size: 1.3rem;
 }
 
-#view-backpack:is(.has-code-start, .has-code-end, .has-code-title) .backpack-empty,
+#view-backpack:is(.has-code-start, .has-code-end, .has-code-title, .has-code-extra) .backpack-empty,
 #view-backpack:has(.backpack-item--reward, .backpack-item--chokladboll:not([data-count="0"])) .backpack-empty {
   display: none;
 }
@@ -4319,7 +4325,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 }
 
 /* A dashed line between the code and the items (#283), like the one above the prize; only when the code shows. */
-#view-backpack:is(.has-code-start, .has-code-end, .has-code-title) .items-part {
+#view-backpack:is(.has-code-start, .has-code-end, .has-code-title, .has-code-extra) .items-part {
   margin-top: 1.5rem;
   padding-top: 1rem;
   border-top: 1px dashed var(--line);
