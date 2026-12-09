@@ -140,6 +140,12 @@ def draw_buildings(image, walk, ways, nodes):
         mask.polygon(outline, fill=0)
 
 
+def open_streets(walk, ways, nodes):
+    """Keeps every street walkable, so passages under buildings and covered streets do not cut the way off."""
+    draw = ImageDraw.Draw(walk)
+    draw_lines(draw, ways, nodes, lambda tags: 2 if road_width(tags) or path_width(tags) else 0, 255)
+
+
 def texture(image):
     """Speckles every pixel slightly lighter or darker so flat areas read as pixel art, not vector fills."""
     noise, pixels = random.Random(9), image.load()
@@ -172,6 +178,7 @@ def render(data_path):
     draw_lines(draw, ways, nodes, road_width, ROAD)
     walk = blocked_mask(image)
     draw_buildings(image, walk, ways, nodes)
+    open_streets(walk, ways, nodes)
     texture(image)
     return image, walk
 

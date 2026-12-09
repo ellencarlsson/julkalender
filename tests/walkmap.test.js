@@ -1,7 +1,7 @@
 /** Tests for the walkable map: sliding along walls, the camera, the joystick and keys. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cameraOrigin, facingFor, isSteeringKey, joystickVector, keyVector, step } from "../lib/walkmap.js";
+import { cameraOrigin, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step } from "../lib/walkmap.js";
 
 const openField = () => true;
 const wallAtX = (wall) => (x) => x < wall;
@@ -55,4 +55,22 @@ test("only arrow keys and WASD count as steering keys", () => {
   assert.equal(isSteeringKey("W"), true);
   assert.equal(isSteeringKey("ArrowLeft"), true);
   assert.equal(isSteeringKey("Enter"), false);
+});
+
+/** RGBA pixels for a mask from rows where "#" is blocked and "." is walkable. */
+function maskData(rows) {
+  return Uint8ClampedArray.from(rows.join("").split("").flatMap((cell) => (cell === "#" ? [0, 0, 0, 255] : [255, 255, 255, 255])));
+}
+
+test("a street one pixel wide between buildings is walkable (regression #335)", () => {
+  const rows = ["#.#", "#.#", "#.#"];
+  const isWalkable = maskWalkable(maskData(rows), 3, 3);
+  assert.equal(isWalkable(1.5, 1.5), true);
+  assert.equal(isWalkable(0.5, 1.5), false);
+});
+
+test("outside the map is never walkable", () => {
+  const isWalkable = maskWalkable(maskData(["..", ".."]), 2, 2);
+  assert.equal(isWalkable(-0.5, 1), false);
+  assert.equal(isWalkable(1, 2.5), false);
 });
