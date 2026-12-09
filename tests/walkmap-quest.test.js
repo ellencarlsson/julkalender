@@ -99,6 +99,7 @@ test("no hint is sold twice, and none when everything is taken", () => {
 const klostergatan = [
   { id: "ellen", kind: "pickup", x: 0, y: 500, message: "Ellen" },
   { id: "sichuan", kind: "food", x: 100, y: 100, message: "mmm risrätt" },
+  { id: "pizza", kind: "food", x: 900, y: 900, message: "mmmm vit pizza" },
   { id: "ica", kind: "dessert", x: 120, y: 100, message: "mmm jordgubbar" },
 ];
 
