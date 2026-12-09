@@ -4550,6 +4550,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 }
 
 .walkmap-message[hidden],
+.walkmap-knock[hidden],
 .walkmap-position[hidden] {
   display: none;
 }
@@ -4572,6 +4573,21 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   .walkmap-eat {
     display: block;
   }
+}
+
+/* Shown on every device while Haris stands at Ellen's door. */
+.walkmap-knock {
+  position: absolute;
+  left: 50%;
+  bottom: 2.2rem;
+  transform: translateX(-50%);
+  padding: 0.7rem 1.4rem;
+  border: 2px solid var(--walkmap-accent);
+  border-radius: 999px;
+  background: rgba(20, 14, 10, 0.85);
+  color: var(--walkmap-text);
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
 .walkmap-position {

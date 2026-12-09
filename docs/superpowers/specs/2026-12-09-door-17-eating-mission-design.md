@@ -18,7 +18,7 @@ Ellen eat at, filling a hunger bar. There are no markers: he finds the places hi
 - Haris starts at Slottsgatan 39M, which is also a food place ("mmm köttbullar").
 
 ## Step 2 (#344): Ellen, chokladbollar and hints
-- More place kinds: `pickup` (Sturegatan 4B: walking there picks Ellen up) and `treat` (Annie
+- More place kinds: `pickup` (Sturegatan 4B: a "Knacka på" button, or Space/E, picks Ellen up there, #352) and `treat` (Annie
   Johanssons hembageri: "eat" takes a chokladboll). Places may have a `hint` text.
 - Before Ellen is picked up nothing can be eaten or taken ("Du kan inte börja äta förrän du har
   plockat upp någon."). Ellen (blond hair, beige jacket, #351) appears at her door and walks 14 m behind
