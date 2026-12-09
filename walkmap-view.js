@@ -79,10 +79,7 @@ function advance(ctx, seconds) {
 function run(ctx) {
   let last = performance.now();
   const tick = (now) => {
-    if (!ctx.field.isConnected) {
-      document.documentElement.classList.remove("walkmap-open");
-      return;
-    }
+    if (!ctx.field.isConnected) return;
     advance(ctx, Math.min((now - last) / 1000, 0.1));
     last = now;
     draw(ctx);
@@ -127,36 +124,13 @@ function addJoystick(ctx) {
 function buildField(ctx) {
   ctx.field = element("div", "walkmap-field");
   ctx.field.tabIndex = 0;
-  ctx.field.setAttribute("aria-label", "Karta över Jönköping. Gå med piltangenterna, WASD eller spaken nere till höger. Tryck på kartan för helskärm på mobilen.");
+  ctx.field.setAttribute("aria-label", "Karta över Jönköping. Gå med piltangenterna, WASD eller spaken nere till höger.");
   ctx.canvas = element("canvas", "walkmap-canvas");
   ctx.stickBase = element("div", "walkmap-stick");
   ctx.stickKnob = element("div", "walkmap-stick-knob");
   ctx.stickBase.append(ctx.stickKnob);
   const credit = Object.assign(element("p", "walkmap-credit"), { textContent: "Kartdata © OpenStreetMap" });
-  ctx.closeButton = Object.assign(element("button", "walkmap-close"), { type: "button", textContent: "✕" });
-  ctx.closeButton.setAttribute("aria-label", "Stäng helskärm");
-  ctx.field.append(ctx.canvas, ctx.stickBase, credit, ctx.closeButton);
-}
-
-const isPhone = () => matchMedia("(pointer: coarse)").matches;
-
-/**
- * The CSS class fills the screen on every phone, since iPhones cannot put a page element in real
- * fullscreen; where the Fullscreen API exists it is used as well, to hide the browser bars.
- */
-function setFullscreen(ctx, on) {
-  ctx.field.classList.toggle("walkmap-field--full", on);
-  document.documentElement.classList.toggle("walkmap-open", on);
-  if (on) ctx.field.requestFullscreen?.().catch(() => {});
-  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-}
-
-function addFullscreen(ctx) {
-  ctx.canvas.addEventListener("click", () => isPhone() && !ctx.field.classList.contains("walkmap-field--full") && setFullscreen(ctx, true));
-  ctx.closeButton.addEventListener("click", () => setFullscreen(ctx, false));
-  document.addEventListener("fullscreenchange", () => {
-    if (!document.fullscreenElement && ctx.field.classList.contains("walkmap-field--full")) setFullscreen(ctx, false);
-  });
+  ctx.field.append(ctx.canvas, ctx.stickBase, credit);
 }
 
 async function start(ctx) {
@@ -178,7 +152,6 @@ export function createWalkmap({ task }) {
   buildField(ctx);
   addKeys(ctx);
   addJoystick(ctx);
-  addFullscreen(ctx);
   start(ctx);
   return [ctx.field];
 }
