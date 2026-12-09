@@ -1,13 +1,18 @@
 /** Tests for the piano quiz logic. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PIANO_KEYS, stepRows, accompanimentTimeline, chordTones, isChord, pianoKeys, keyForNote, melodyNotes, noteForKey, noteFrequency, pressNote, melodyTimeline, nameForToken, replayTimeline } from "../lib/piano.js";
+import { PIANO_NOTES, stepRows, accompanimentTimeline, chordTones, isChord, isPianoNote, pianoKeys, melodyNotes, noteFrequency, pressNote, melodyTimeline, nameForToken, replayTimeline } from "../lib/piano.js";
 
-test("keys A to L play the white notes G4 to A5", () => {
-  assert.deepEqual(PIANO_KEYS.map((key) => key.key).join(""), "asdfghjkl");
-  assert.equal(noteForKey("J"), "F5");
-  assert.equal(noteForKey("q"), null);
-  assert.equal(keyForNote("D5"), "g");
+test("the piano has the white notes D4 to A5 (#361)", () => {
+  assert.deepEqual(PIANO_NOTES.map((key) => key.note).join(" "), "D4 E4 F4 G4 A4 B4 C5 D5 E5 F5 G5 A5");
+  assert.equal(isPianoNote("D4"), true);
+  assert.equal(isPianoNote("C4"), false);
+  assert.equal(isPianoNote("C#5"), false);
+});
+
+test("Rudolf med röda mulen gets one letter per note it uses, low to high", () => {
+  const notes = ["G4", "A4", "E4", "C5", "F4", "D4", "B4"].map((note) => ({ note, beats: 1 }));
+  assert.deepEqual(pianoKeys({ tempo: 120, notes }).map((key) => `${key.key}=${key.name}`), ["a=D", "s=E", "d=F", "f=G", "g=A", "h=H", "j=C"]);
 });
 
 test("note frequencies follow A4 = 440 Hz", () => {
