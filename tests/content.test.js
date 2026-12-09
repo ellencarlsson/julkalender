@@ -521,3 +521,12 @@ test("walkable map places may be a pickup or a treat and carry a hint (#344)", (
   assert.deepEqual(validateDoor({ door: 17, tasks: [{ ...walkmap, places }] }), []);
   assert.match(validateDoor({ door: 17, tasks: [{ ...walkmap, places: [{ ...places[0], hint: "" }] }] }).join(), /place pizza needs/);
 });
+
+test("a pickup may carry a return message and a treat a reminder (#353)", () => {
+  const walkmap = { id: "karta", type: "walkmap", map: "images/door-17/map.png", walk: "images/door-17/walk.png", start: [1, 1] };
+  const pizza = { id: "pizza", kind: "food", x: 10, y: 20, message: "Mmmm, vit pizza!" };
+  const ellen = { id: "sturegatan", kind: "pickup", x: 1, y: 2, message: "Du har hämtat Ellen", returnMessage: "Du har lämnat tillbaka Ellen." };
+  const annie = { id: "annie", kind: "treat", x: 3, y: 4, message: "Du tog chokladbollen", reminder: "En chokladboll till!" };
+  assert.deepEqual(validateDoor({ door: 17, tasks: [{ ...walkmap, places: [pizza, ellen, annie] }] }), []);
+  assert.match(validateDoor({ door: 17, tasks: [{ ...walkmap, places: [pizza, { ...annie, reminder: "" }] }] }).join(), /place annie needs/);
+});
