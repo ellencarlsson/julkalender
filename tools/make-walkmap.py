@@ -1,4 +1,4 @@
-"""Draws the door 17 pixel-art map of Jönköping and its walkable mask from OpenStreetMap data.
+"""Draws the door 10 pixel-art map of Jönköping and its walkable mask from OpenStreetMap data.
 
 Usage: python3 tools/make-walkmap.py <overpass.json> images/door-17/map.png images/door-17/walk.png
 

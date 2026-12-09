@@ -4410,7 +4410,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   justify-self: start;
 }
 
-/* Walkable Jönköping map (door 17). On a computer the door column widens so more of the map shows. */
+/* Walkable Jönköping map (door 10). On a computer the door column widens so more of the map shows. */
 @media (min-width: 64rem) {
   #signed-in > #view-door:has(.walkmap-field) {
     max-width: 76rem;
@@ -4494,7 +4494,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   pointer-events: none;
 }
 
-/* Door 17's eating mission: hunger bar on top, messages under it, the Ät button bottom-left on phones. */
+/* Door 10's eating mission: hunger bar on top, messages under it, the Ät button bottom-left on phones. */
 .walkmap-hunger {
   position: absolute;
   top: 0.6rem;
@@ -4585,7 +4585,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font-family: monospace;
 }
 
-/* Door 17's messages under the map, oldest first; the newest is in bold. */
+/* Door 10's messages under the map, oldest first; the newest is in bold. */
 .walkmap-log {
   margin: 0.75rem 0 0;
   padding: 0;

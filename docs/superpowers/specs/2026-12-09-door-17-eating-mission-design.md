@@ -1,5 +1,7 @@
 # Door 17 eating mission
 
+> Moved to door 10 on 2026-12-09 (#359): the contents of doors 10 and 17 were swapped, each door keeping its reward. Task keys are now `10-karta…`; the pictures stay in `images/door-17/`.
+
 ## Why
 Haris walks the Jönköping map (see 2026-12-09-jonkoping-walk-map-design.md) to the places he and
 Ellen eat at, filling a hunger bar. There are no markers: he finds the places himself.
