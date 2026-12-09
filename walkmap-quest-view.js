@@ -1,10 +1,17 @@
 /**
  * Door 17's eating mission on the walkable map: the hunger bar, the "eat" controls (Space/E or the
- * Ät button on phones), the messages, saving what was eaten and P for the map position.
+ * Ät button on phones), picking Ellen up, found chokladbollar, the place hints, the messages, saving
+ * what was taken and P for the map position.
  */
-import { eat, fullness } from "./lib/walkmap-quest.js";
+import { arrive, eat, fullness, nextHint } from "./lib/walkmap-quest.js";
+import { CHOKLADBOLL_QUESTION, chokladbollIcon } from "./task-ui.js";
 
 const MESSAGE_SECONDS = 3;
+const HINT_TEXTS = {
+  noPoints: "Du har ätit upp alla chokladbollar 😭 Leta efter fler eller klara fler sidequests.",
+  noMore: "Det finns inga fler ledtrådar just nu.",
+  failed: "Kunde inte köpa ledtråden. Försök igen.",
+};
 const EAT_KEYS = new Set([" ", "e", "E"]);
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
@@ -23,20 +30,58 @@ function renderBar(quest) {
   quest.bar.setAttribute("aria-valuenow", String(percent));
 }
 
-async function save(quest, done) {
+async function save(quest, { done, chokladboll }) {
   await quest.progress.saveCrossword(quest.key, quest.eaten);
+  if (chokladboll) await quest.progress.findChokladboll?.(`${quest.key}|${chokladboll}`);
   if (!done || quest.progress.isCompleted(quest.key)) return;
   await quest.progress.complete(quest.key);
   quest.card.classList.add("task--done");
 }
 
-function tryEat(quest, position) {
-  const result = eat(quest.places, quest.eaten, position);
+function take(quest, result) {
   showMessage(quest, result.message);
   if (result.eaten === quest.eaten) return;
   quest.eaten = result.eaten;
   renderBar(quest);
-  save(quest, result.done).catch(() => showMessage(quest, "Kunde inte spara. Försök igen."));
+  save(quest, result).catch(() => showMessage(quest, "Kunde inte spara. Försök igen."));
+}
+
+const tryEat = (quest, position) => take(quest, eat(quest.places, quest.eaten, position));
+
+function hintKey(quest, placeId) {
+  return `${quest.key}|hint-${placeId}`;
+}
+
+const boughtHints = (quest) => quest.places.filter((place) => quest.progress.isWordRevealed?.(hintKey(quest, place.id)));
+
+function renderHints(quest, ...extra) {
+  const bought = boughtHints(quest).map((place) => element("p", "walkmap-hint-text", place.hint));
+  const next = nextHint(quest.places, quest.eaten, boughtHints(quest).map((place) => place.id));
+  const buy = next ? Object.assign(element("button", "walkmap-hint-buy", CHOKLADBOLL_QUESTION), { type: "button" }) : null;
+  buy?.addEventListener("click", () => buyHint(quest, next));
+  quest.hintPanel.replaceChildren(...bought, ...extra, buy ?? element("p", "", HINT_TEXTS.noMore));
+}
+
+async function buyHint(quest, place) {
+  if ((quest.progress.hintBalance?.() ?? 0) < 1) return renderHints(quest, element("p", "", HINT_TEXTS.noPoints));
+  try {
+    await quest.progress.useHint(hintKey(quest, place.id));
+    renderHints(quest);
+  } catch {
+    renderHints(quest, element("p", "", HINT_TEXTS.failed));
+  }
+}
+
+function hintControls(quest) {
+  const button = Object.assign(element("button", "walkmap-hint-button"), { type: "button" });
+  button.setAttribute("aria-label", "Ledtrådar");
+  button.append(chokladbollIcon());
+  quest.hintPanel = Object.assign(element("div", "walkmap-hint-panel"), { hidden: true });
+  button.addEventListener("click", () => {
+    quest.hintPanel.hidden = !quest.hintPanel.hidden;
+    if (!quest.hintPanel.hidden) renderHints(quest);
+  });
+  return [button, quest.hintPanel];
 }
 
 function hungerBar(quest) {
@@ -66,7 +111,10 @@ function positionReadout(field, getPosition) {
   return readout;
 }
 
-/** options: { field, task, key, progress, card, getPosition } where task.places lists the places. */
+/**
+ * options: { field, task, key, progress, card, getPosition } where task.places lists the places.
+ * Returns: { update(position), hasEllen(), ellenStart() } for the map's game loop.
+ */
 export function addQuest({ field, task, key, progress, card, getPosition }) {
   const saved = progress.crosswordEntries?.(key);
   const quest = { places: task.places, key, progress, card, eaten: Array.isArray(saved) ? saved : [] };
@@ -79,6 +127,18 @@ export function addQuest({ field, task, key, progress, card, getPosition }) {
     event.preventDefault();
     tryEat(quest, getPosition());
   });
-  field.append(hungerBar(quest), quest.message, eatButton, positionReadout(field, getPosition));
+  field.append(hungerBar(quest), quest.message, eatButton, ...hintControls(quest), positionReadout(field, getPosition));
   renderBar(quest);
+  const pickups = new Set(task.places.filter((place) => place.kind === "pickup").map((place) => place.id));
+  return {
+    update(position) {
+      const picked = arrive(quest.places, quest.eaten, position);
+      if (picked) take(quest, picked);
+    },
+    hasEllen: () => [...pickups].some((id) => quest.eaten.includes(id)),
+    ellenStart: () => {
+      const place = task.places.find((candidate) => pickups.has(candidate.id));
+      return { x: place.x, y: place.y };
+    },
+  };
 }

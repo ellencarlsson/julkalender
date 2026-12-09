@@ -2,14 +2,17 @@
  * Walkable map: the player walks Haris around a pixel-art map of Jönköping with a joystick (phone) or
  * the arrow keys / WASD (computer). A black-and-white mask beside the map says where he can walk.
  */
-import { HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HERO_WIDTH } from "./lib/hero-sprite.js";
+import { ELLEN_COLOURS, ELLEN_FRAMES, HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HERO_WIDTH } from "./lib/hero-sprite.js";
 import { addQuest } from "./walkmap-quest-view.js";
-import { cameraOrigin, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step } from "./lib/walkmap.js";
+import { cameraOrigin, extendTrail, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step, trailPoint } from "./lib/walkmap.js";
 
 // Screen pixels per map pixel: a little bigger on phones so Haris is easy to see.
 const pixelScale = () => (matchMedia("(pointer: coarse)").matches ? 2.5 : 2);
 const SPEED = 90;
 const FRAME_SECONDS = 0.18;
+// How far behind Haris Ellen walks, in map pixels (metres), and how much trail is kept for her.
+const FOLLOW_GAP = 14;
+const TRAIL_POINTS = 120;
 
 const element = (tag, className) => Object.assign(document.createElement(tag), { className });
 
@@ -42,15 +45,24 @@ function fitView(ctx) {
   Object.assign(ctx.canvas, ctx.view);
 }
 
-function drawHero(context, ctx, camera) {
-  const rows = HERO_FRAMES[ctx.facing][ctx.frame];
-  const left = Math.round(ctx.position.x - camera.x - HERO_WIDTH / 2);
-  const top = Math.round(ctx.position.y - camera.y - HERO_HEIGHT);
+/** Draws a walker with its feet at its position: { frames, colours, facing, frame, position }. */
+function drawWalker(context, walker, camera) {
+  const rows = walker.frames[walker.facing][walker.frame];
+  const left = Math.round(walker.position.x - camera.x - HERO_WIDTH / 2);
+  const top = Math.round(walker.position.y - camera.y - HERO_HEIGHT);
   rows.forEach((row, y) => [...row].forEach((letter, x) => {
     if (letter === ".") return;
-    context.fillStyle = HERO_COLOURS[letter];
+    context.fillStyle = walker.colours[letter];
     context.fillRect(left + x, top + y, 1, 1);
   }));
+}
+
+function walkers(ctx) {
+  const haris = { frames: HERO_FRAMES, colours: HERO_COLOURS, facing: ctx.facing, frame: ctx.frame, position: ctx.position };
+  if (!ctx.quest?.hasEllen() || !ctx.ellen) return [haris];
+  const ellen = { frames: ELLEN_FRAMES, colours: ELLEN_COLOURS, ...ctx.ellen, frame: ctx.frame };
+  // Whoever stands lower on the map is nearer the viewer, so is drawn last; Haris wins a tie.
+  return [ellen, haris].sort((a, b) => a.position.y - b.position.y);
 }
 
 function draw(ctx) {
@@ -59,7 +71,7 @@ function draw(ctx) {
   const { width, height } = ctx.view;
   const camera = cameraOrigin(ctx.position, ctx.view, ctx.map);
   context.drawImage(ctx.map, camera.x, camera.y, width, height, 0, 0, width, height);
-  drawHero(context, ctx, camera);
+  walkers(ctx).forEach((walker) => drawWalker(context, walker, camera));
 }
 
 function currentDirection(ctx) {
@@ -74,6 +86,20 @@ function advance(ctx, seconds) {
   if (moving) ctx.position = step(ctx.position, direction, SPEED * seconds, ctx.isWalkable);
   ctx.walkTime = moving ? ctx.walkTime + seconds : 0;
   ctx.frame = Math.floor(ctx.walkTime / FRAME_SECONDS) % 2;
+  ctx.trail = extendTrail(ctx.trail, ctx.position, TRAIL_POINTS);
+  ctx.quest?.update(ctx.position);
+  if (ctx.quest?.hasEllen()) followHaris(ctx, seconds);
+}
+
+/** Ellen appears at her door and walks after Haris along his trail, catching up a little faster than he walks. */
+function followHaris(ctx, seconds) {
+  const previous = ctx.ellen?.position ?? ctx.quest.ellenStart();
+  // Until Haris has walked her gap away she waits, instead of walking into him.
+  const target = trailPoint(ctx.trail, FOLLOW_GAP) ?? previous;
+  const [dx, dy] = [target.x - previous.x, target.y - previous.y];
+  const share = Math.min(1, (SPEED * 1.5 * seconds) / (Math.hypot(dx, dy) || 1));
+  const position = { x: previous.x + dx * share, y: previous.y + dy * share };
+  ctx.ellen = { position, facing: facingFor({ x: dx * share, y: dy * share }, ctx.ellen?.facing ?? "down") };
 }
 
 /** Runs until the field leaves the page (the player opened another door). */
@@ -152,11 +178,11 @@ async function start(ctx) {
  */
 export function createWalkmap({ task, key, progress, card }) {
   const [x, y] = task.start;
-  const ctx = { task, position: { x, y }, facing: "down", frame: 0, walkTime: 0, view: { width: 0, height: 0 }, keys: new Set(), stick: { x: 0, y: 0 } };
+  const ctx = { task, position: { x, y }, facing: "down", frame: 0, walkTime: 0, trail: [], view: { width: 0, height: 0 }, keys: new Set(), stick: { x: 0, y: 0 } };
   buildField(ctx);
   addKeys(ctx);
   addJoystick(ctx);
-  if (task.places) addQuest({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
+  if (task.places) ctx.quest = addQuest({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
   start(ctx);
   return [ctx.field];
 }

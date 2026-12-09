@@ -54,3 +54,8 @@ test("resetting a door also clears found words", () => {
   const door = { tasks: [{ id: "ordjakt", type: "wordsearch" }] };
   assert.deepEqual(doorResetPlan(21, door, []).crosswords, ["21-ordjakt"]);
 });
+
+test("resetting a door forgets what was eaten on its walkable map (#344)", async () => {
+  const door = { tasks: [{ id: "karta", type: "walkmap" }] };
+  assert.deepEqual(doorResetPlan(17, door, new Set()).crosswords, ["17-karta"]);
+});

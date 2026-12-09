@@ -311,13 +311,14 @@ function validateWalkmap(task) {
   return errors;
 }
 
-const PLACE_KINDS = new Set(["food", "dessert"]);
+const PLACE_KINDS = new Set(["food", "dessert", "pickup", "treat"]);
 
 function validatePlaces(places) {
   if (!Array.isArray(places) || places.length === 0) return ["places must be a non-empty list"];
   const valid = (place) => isNonEmptyString(place?.id) && PLACE_KINDS.has(place.kind) && isNonEmptyString(place.message)
-    && [place.x, place.y].every((n) => Number.isInteger(n) && n >= 0);
-  const errors = places.filter((place) => !valid(place)).map((place) => `place ${place?.id ?? "?"} needs id, kind food/dessert, message and whole x, y`);
+    && [place.x, place.y].every((n) => Number.isInteger(n) && n >= 0) && (place.hint === undefined || isNonEmptyString(place.hint));
+  const errors = places.filter((place) => !valid(place))
+    .map((place) => `place ${place?.id ?? "?"} needs id, kind food/dessert/pickup/treat, message, whole x, y and a text hint if any`);
   if (!places.some((place) => place.kind === "food")) errors.push("places need at least one food place");
   return errors;
 }

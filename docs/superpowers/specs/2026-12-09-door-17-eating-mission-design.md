@@ -17,9 +17,18 @@ Ellen eat at, filling a hunger bar. There are no markers: he finds the places hi
 - P on a computer toggles the map position, so estimated places can be checked and adjusted.
 - Haris starts at Slottsgatan 39M, which is also a food place ("mmm köttbullar").
 
-## Step 2 (later issue)
-Ellen at Sturegatan 4B unlocks eating and follows Haris; chokladbollar from Sturegatan 4B and Annie
-Johanssons hembageri; state-dependent hints for one chokladboll.
+## Step 2 (#344): Ellen, chokladbollar and hints
+- More place kinds: `pickup` (Sturegatan 4B: walking there picks Ellen up) and `treat` (Annie
+  Johanssons hembageri: "eat" takes a chokladboll). Places may have a `hint` text.
+- Before Ellen is picked up nothing can be eaten or taken ("Du kan inte börja äta förrän du har
+  plockat upp någon."). Ellen (blond hair, red jacket) appears at her door and walks 14 m behind
+  Haris along his trail, waiting while he has not walked that far.
+- Sturegatan 4B and Annie each give one chokladboll: saved as `foundChokladbollar` keys
+  (`17-karta|sturegatan`), counted into the hint balance next to side quests. "Rensa lucka" gives them
+  back, and now also forgets the eaten places.
+- The chokladboll button top-right of the map sells one hint per chokladboll (saved with `useHint`
+  as `17-karta|hint-<place>`): Sturegatan 4B first while Ellen is not along, then untaken places in
+  content order (food, then the treat), ICA last. Bought hints stay listed in the panel.
 
 ## Approaches
 - Chosen: places in the door content and the rules in a small pure module beside the walkable map,
