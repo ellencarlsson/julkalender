@@ -1,7 +1,7 @@
 /** Tests for the walkable map: sliding along walls, the camera, the joystick and keys. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cameraOrigin, extendTrail, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step, trailPoint } from "../lib/walkmap.js";
+import { cameraOrigin, extendTrail, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, positionKey, readPosition, savedPositionRows, step, trailPoint } from "../lib/walkmap.js";
 
 const openField = () => true;
 const wallAtX = (wall) => (x) => x < wall;
@@ -104,4 +104,17 @@ test("a follower walks the given distance behind along the trail, and waits whil
   assert.deepEqual(trailPoint(trail, 5), { x: 10, y: 5 });
   assert.deepEqual(trailPoint(trail, 15), { x: 5, y: 0 });
   assert.equal(trailPoint(trail, 50), null);
+});
+
+test("a saved position round-trips through the crossword map's string rows (#350)", () => {
+  assert.equal(positionKey("17-karta"), "17-karta|position");
+  assert.deepEqual(savedPositionRows({ x: 2654.4, y: 1184.6 }), ["2654,1185"]);
+  assert.deepEqual(readPosition(["2654,1185"]), { x: 2654, y: 1185 });
+});
+
+test("a missing or broken saved position reads as none", () => {
+  assert.equal(readPosition(null), null);
+  assert.equal(readPosition([]), null);
+  assert.equal(readPosition(["abc"]), null);
+  assert.equal(readPosition(["12"]), null);
 });
