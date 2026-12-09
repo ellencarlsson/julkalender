@@ -17,7 +17,7 @@ character. Later he will walk to places on the map; this first step is only the 
   `image-rendering: pixelated`.
 - Free movement; water and buildings block, everything else is walkable. Moving into a wall slides along it, and walking into a slanted wall or a corner glides up to 45° to the side.
 - The camera follows the character and shows a section of the map around him, inside the task card.
-- Phone: a round joystick in the bottom-left corner of the field. Computer: arrow keys or WASD.
+- Phone: a round joystick in the bottom-right corner of the field. Computer: arrow keys or WASD.
 - Character: pixel art seen from above, dark brown hair, black jacket with three white stripes on the
   sleeves, a two-frame walk in four directions. Drawn from a small pixel array in code (no image file).
 - The task is not completed by walking; completion comes with the places in a later issue.
