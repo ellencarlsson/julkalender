@@ -120,6 +120,10 @@ function withLevelUpdates(progress) {
       await progress.useHint(key);
       hints.refresh();
     },
+    async findChokladboll(key) {
+      await progress.findChokladboll(key);
+      hints.refresh();
+    },
     async completeSideQuest(id) {
       await progress.completeSideQuest(id);
       hints.refresh();

@@ -9,7 +9,7 @@ import {
   setDoc,
   updateDoc,
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
-import { completedSideQuestSet, completedTaskSet, correctWordSet, revealedWordSet, savedCrosswords } from "./lib/progress.js";
+import { completedSideQuestSet, completedTaskSet, correctWordSet, foundChokladbollSet, revealedWordSet, savedCrosswords } from "./lib/progress.js";
 import { doorResetPlan } from "./lib/test-reset.js";
 
 // arrayUnion + merge so saving from two devices at once never drops an entry.
@@ -43,6 +43,18 @@ function crosswordMethods(ref, crosswords, correctWords) {
     async markWordsCorrect(keys) {
       await addToList(ref, "correctWords", keys);
       keys.forEach((key) => correctWords.add(key));
+    },
+  };
+}
+
+function foundChokladbollMethods(ref, found) {
+  return {
+    foundChokladbollKeys: () => [...found],
+    hasFoundChokladboll: (key) => found.has(key),
+    /** A chokladboll picked up in a door is one more hint point. */
+    async findChokladboll(key) {
+      await addToList(ref, "foundChokladbollar", [key]);
+      found.add(key);
     },
   };
 }
@@ -85,15 +97,16 @@ function hintMethods(ref, completedSideQuests, revealedWords, correctWords) {
 }
 
 /** TEST_RESET_DOOR: deletes one door's progress for the signed-in user. */
-function resetMethod(ref, completed, crosswords, correctWords, revealed) {
+function resetMethod(ref, completed, crosswords, correctWords, revealed, found) {
   return async function resetDoor(number, door) {
     const plan = doorResetPlan(number, door, correctWords);
     // Words revealed in this door are refunded too, so the door can be replayed with the same hints.
     const refunded = doorResetPlan(number, door, revealed).words;
+    const foundHere = doorResetPlan(number, door, found).words;
     const crosswordFields = plan.crosswords.flatMap((key) => [new FieldPath("crosswords", key), deleteField()]);
     try {
       await updateDoc(ref, "completedTasks", arrayRemove(...plan.tasks), "correctWords", arrayRemove(...plan.words),
-        "revealedWords", arrayRemove(...refunded), ...crosswordFields);
+        "revealedWords", arrayRemove(...refunded), "foundChokladbollar", arrayRemove(...foundHere), ...crosswordFields);
     } catch (error) {
       if (error?.code !== "not-found") throw error;
     }
@@ -101,6 +114,7 @@ function resetMethod(ref, completed, crosswords, correctWords, revealed) {
     plan.words.forEach((key) => correctWords.delete(key));
     plan.crosswords.forEach((key) => crosswords.delete(key));
     refunded.forEach((key) => revealed.delete(key));
+    foundHere.forEach((key) => found.delete(key));
   };
 }
 
@@ -130,12 +144,13 @@ export async function loadProgress(db, uid) {
   const snapshot = await getDoc(ref);
   const data = snapshot.exists() ? snapshot.data() : null;
   const [completed, crosswords, correctWords] = [completedTaskSet(data), savedCrosswords(data), correctWordSet(data)];
-  const [sideQuests, revealed] = [completedSideQuestSet(data), revealedWordSet(data)];
+  const [sideQuests, revealed, found] = [completedSideQuestSet(data), revealedWordSet(data), foundChokladbollSet(data)];
   return {
     ...taskMethods(ref, completed),
     ...crosswordMethods(ref, crosswords, correctWords),
     ...hintMethods(ref, sideQuests, revealed, correctWords),
-    resetDoor: resetMethod(ref, completed, crosswords, correctWords, revealed),
+    ...foundChokladbollMethods(ref, found),
+    resetDoor: resetMethod(ref, completed, crosswords, correctWords, revealed, found),
     ...calendarTestMethods(ref, completed, crosswords, correctWords, revealed),
   };
 }

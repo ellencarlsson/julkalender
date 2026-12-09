@@ -52,3 +52,8 @@ test("a door lists the side quests it hands out", () => {
   assert.deepEqual(sideQuestsFromDoor([...QUESTS, SNOWMAN], 14), [SNOWMAN]);
   assert.deepEqual(sideQuestsFromDoor([...QUESTS, SNOWMAN], 7), []);
 });
+
+test("chokladbollar found in a door add to the balance (#344)", () => {
+  assert.equal(hintBalance(QUESTS, ["lol"], [], ["17-karta|sturegatan", "17-karta|annie"]), 3);
+  assert.equal(hintBalance(QUESTS, [], ["17-karta|hint-tortellini"], ["17-karta|sturegatan"]), 0);
+});

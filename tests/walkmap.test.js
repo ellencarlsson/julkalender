@@ -1,7 +1,7 @@
 /** Tests for the walkable map: sliding along walls, the camera, the joystick and keys. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cameraOrigin, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step } from "../lib/walkmap.js";
+import { cameraOrigin, extendTrail, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, step, trailPoint } from "../lib/walkmap.js";
 
 const openField = () => true;
 const wallAtX = (wall) => (x) => x < wall;
@@ -84,4 +84,24 @@ test("walking straight into a slanted wall glides along it (#339)", () => {
 
 test("walking head-on into a flat wall still stops", () => {
   assert.deepEqual(step({ x: 10, y: 10 }, { x: 1, y: 0 }, 5, (x) => x < 12), { x: 10, y: 10 });
+});
+
+test("the trail remembers where the walker has been, without standing-still repeats (#344)", () => {
+  let trail = [];
+  for (const x of [0, 0, 5, 10]) trail = extendTrail(trail, { x, y: 0 }, 10);
+  assert.deepEqual(trail, [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }]);
+});
+
+test("the trail keeps only its newest points", () => {
+  let trail = [];
+  for (let x = 0; x < 20; x += 2) trail = extendTrail(trail, { x, y: 0 }, 4);
+  assert.equal(trail.length, 4);
+  assert.deepEqual(trail.at(-1), { x: 18, y: 0 });
+});
+
+test("a follower walks the given distance behind along the trail, and waits while it is shorter", () => {
+  const trail = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
+  assert.deepEqual(trailPoint(trail, 5), { x: 10, y: 5 });
+  assert.deepEqual(trailPoint(trail, 15), { x: 5, y: 0 });
+  assert.equal(trailPoint(trail, 50), null);
 });

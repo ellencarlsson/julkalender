@@ -510,3 +510,14 @@ test("walkable map places need an id, a kind, a message and a position", () => {
   assert.match(validateDoor({ door: 17, tasks: [{ ...walkmap, places: [{ ...pizza, kind: "drink" }] }] }).join(), /place pizza needs/);
   assert.match(validateDoor({ door: 17, tasks: [{ ...walkmap, places: [{ ...pizza, kind: "dessert" }] }] }).join(), /at least one food/);
 });
+
+test("walkable map places may be a pickup or a treat and carry a hint (#344)", () => {
+  const walkmap = { id: "karta", type: "walkmap", map: "images/door-17/map.png", walk: "images/door-17/walk.png", start: [1, 1] };
+  const places = [
+    { id: "pizza", kind: "food", x: 10, y: 20, message: "mmmm vit pizza", hint: "honung" },
+    { id: "sturegatan", kind: "pickup", x: 1, y: 2, message: "Du har hämtat Ellen" },
+    { id: "annie", kind: "treat", x: 3, y: 4, message: "Du tog chokladbollen" },
+  ];
+  assert.deepEqual(validateDoor({ door: 17, tasks: [{ ...walkmap, places }] }), []);
+  assert.match(validateDoor({ door: 17, tasks: [{ ...walkmap, places: [{ ...places[0], hint: "" }] }] }).join(), /place pizza needs/);
+});

@@ -1,7 +1,7 @@
 /** Tests for the door 17 eating mission: finding a place, the hunger bar and what eating does. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALREADY_EATEN, NOTHING_HERE, NOT_FULL_YET, eat, fullness, placeAt } from "../lib/walkmap-quest.js";
+import { ALREADY_EATEN, ALREADY_TAKEN, NEED_PICKUP, NOTHING_HERE, NOT_FULL_YET, arrive, eat, fullness, nextHint, placeAt } from "../lib/walkmap-quest.js";
 
 const places = [
   { id: "pizza", kind: "food", x: 100, y: 100, message: "mmmm vit pizza" },
@@ -47,4 +47,51 @@ test("dessert at 99% completes the mission", () => {
 test("between two close places the nearest one counts", () => {
   const close = [{ id: "a", kind: "food", x: 100, y: 100, message: "a" }, { id: "b", kind: "food", x: 120, y: 100, message: "b" }];
   assert.equal(placeAt(close, { x: 117, y: 100 })?.id, "b");
+});
+
+const mission = [
+  { id: "sturegatan", kind: "pickup", x: 0, y: 0, message: "Du har hämtat Ellen", hint: "plocka upp någon" },
+  { id: "pizza", kind: "food", x: 100, y: 0, message: "mmmm vit pizza", hint: "honung" },
+  { id: "sushi", kind: "food", x: 200, y: 0, message: "mmmm pokebowl", hint: "favorit" },
+  { id: "ica", kind: "dessert", x: 300, y: 0, message: "mmm jordgubbar", hint: "gotter" },
+  { id: "annie", kind: "treat", x: 400, y: 0, message: "Du tog chokladbollen", hint: "skyltfönster" },
+];
+
+test("nothing can be eaten before Ellen is picked up (#344)", () => {
+  assert.deepEqual(eat(mission, [], { x: 100, y: 0 }), { eaten: [], message: NEED_PICKUP, done: false });
+  assert.deepEqual(eat(mission, [], { x: 400, y: 0 }), { eaten: [], message: NEED_PICKUP, done: false });
+});
+
+test("walking to the pickup place picks Ellen up and gives a chokladboll", () => {
+  assert.deepEqual(arrive(mission, [], { x: 5, y: 5 }), { eaten: ["sturegatan"], message: "Du har hämtat Ellen", chokladboll: "sturegatan" });
+  assert.equal(arrive(mission, ["sturegatan"], { x: 5, y: 5 }), null);
+  assert.equal(arrive(mission, [], { x: 100, y: 0 }), null);
+});
+
+test("the treat gives a chokladboll once, after Ellen", () => {
+  const taken = eat(mission, ["sturegatan"], { x: 400, y: 0 });
+  assert.deepEqual(taken, { eaten: ["sturegatan", "annie"], message: "Du tog chokladbollen", done: false, chokladboll: "annie" });
+  assert.equal(eat(mission, taken.eaten, { x: 400, y: 0 }).message, ALREADY_TAKEN);
+});
+
+test("Ellen and the treat do not fill the hunger bar", () => {
+  assert.equal(fullness(mission, ["sturegatan", "annie"]), 0);
+  assert.equal(fullness(mission, ["sturegatan", "pizza", "sushi"]), 99);
+});
+
+test("the first hint is always the pickup until Ellen is picked up", () => {
+  assert.equal(nextHint(mission, [], [])?.id, "sturegatan");
+  assert.equal(nextHint(mission, ["pizza"], ["pizza"])?.id, "sturegatan");
+});
+
+test("later hints go to places not taken yet, the dessert last", () => {
+  assert.equal(nextHint(mission, ["sturegatan"], ["sturegatan"])?.id, "pizza");
+  assert.equal(nextHint(mission, ["sturegatan", "pizza"], ["sturegatan"])?.id, "sushi");
+  assert.equal(nextHint(mission, ["sturegatan", "pizza", "sushi"], ["sturegatan"])?.id, "annie");
+  assert.equal(nextHint(mission, ["sturegatan", "pizza", "sushi", "annie"], ["sturegatan"])?.id, "ica");
+});
+
+test("no hint is sold twice, and none when everything is taken", () => {
+  assert.equal(nextHint(mission, ["sturegatan"], ["sturegatan", "pizza"])?.id, "sushi");
+  assert.equal(nextHint(mission, ["sturegatan", "pizza", "sushi", "annie", "ica"], ["sturegatan"]), null);
 });

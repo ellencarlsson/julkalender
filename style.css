@@ -4495,7 +4495,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  width: min(90%, 24rem);
+  width: min(calc(100% - 7rem), 24rem);
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
   background: rgba(20, 14, 10, 0.6);
@@ -4575,4 +4575,57 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   background: rgba(20, 14, 10, 0.75);
   color: var(--cream);
   font-family: monospace;
+}
+
+/* Door 17 place hints: a chokladboll button top-right of the map, its hints in a panel under it. */
+.walkmap-hint-button {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0.25rem;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: rgba(20, 14, 10, 0.6);
+}
+
+.walkmap-hint-button .cb-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.walkmap-hint-panel {
+  position: absolute;
+  top: 3.4rem;
+  right: 0.6rem;
+  width: min(85%, 18rem);
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.75rem;
+  background: rgba(20, 14, 10, 0.85);
+  color: var(--cream);
+  font-size: 0.9rem;
+}
+
+.walkmap-hint-panel[hidden] {
+  display: none;
+}
+
+.walkmap-hint-panel p {
+  margin: 0 0 0.5rem;
+}
+
+.walkmap-hint-text {
+  font-style: italic;
+}
+
+.walkmap-hint-buy {
+  width: 100%;
+  padding: 0.4rem;
+  border: 1px solid var(--gold);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--cream);
 }
