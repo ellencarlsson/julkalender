@@ -341,6 +341,61 @@ function validateWordSearch(task) {
   return words.filter((word) => !findWord(grid, word)).map((word) => `word "${word}" is not in the grid`);
 }
 
+const isCell = (value, size) => Array.isArray(value) && value.length === 2 && value.every((n) => Number.isInteger(n) && n >= 0 && n < size);
+
+function murdokuBoardErrors(task, size) {
+  const rooms = task.rooms;
+  if (!(Array.isArray(rooms) && rooms.length === size && rooms.every((line) => typeof line === "string" && line.length === size))) {
+    return [`rooms must be ${size} strings of ${size} room letters, one per person`];
+  }
+  const letters = new Set(rooms.join(""));
+  const named = isPlainObject(task.roomNames) && [...letters].every((letter) => isNonEmptyString(task.roomNames[letter]));
+  const errors = named ? [] : ["roomNames must name every room letter"];
+  const things = [...(task.objects ?? []), ...(Array.isArray(task.items) ? task.items : [])];
+  if (task.objects !== undefined && !Array.isArray(task.objects)) errors.push("objects must be a list");
+  if (!things.every((thing) => isPlainObject(thing) && isCell(thing.cell, size) && isNonEmptyString(thing.name) && isNonEmptyString(thing.icon))) {
+    errors.push('objects and items must be { "cell": [row, column], "name": "...", "icon": "..." }');
+  }
+  return errors;
+}
+
+/** Every person once, one per row and column, never on a blocked square, and each culprit alone in its item's room. */
+function murdokuSolutionErrors(task, size, names) {
+  const solution = task.solution;
+  if (!(isPlainObject(solution) && names.length === size && names.every((name) => isCell(solution[name], size)) && Object.keys(solution).length === size)) {
+    return ["solution must give every person a [row, column]"];
+  }
+  const cells = names.map((name) => solution[name]);
+  const errors = [];
+  if (new Set(cells.map(([row]) => row)).size < size || new Set(cells.map(([, column]) => column)).size < size) errors.push("solution must have one person per row and column");
+  const blocked = (cell) => [...(task.objects ?? []).filter((object) => object.blocks), ...task.items].some((thing) => thing.cell[0] === cell[0] && thing.cell[1] === cell[1]);
+  if (cells.some(blocked)) errors.push("solution puts someone on a blocked square");
+  const room = ([row, column]) => task.rooms[row][column];
+  for (const item of task.items) {
+    const there = names.filter((name) => room(solution[name]) === room(item.cell));
+    if (!(there.length === 1 && there[0] === item.culprit)) errors.push(`${item.culprit} must be alone in the room with ${item.name}`);
+  }
+  return errors;
+}
+
+/** A murdoku: rooms, furniture, items with a question and culprit each, the people with pictures, clues and the solution. */
+function validateMurdoku(task) {
+  const people = Array.isArray(task.people) ? task.people : [];
+  const names = people.map((person) => person?.name);
+  const size = people.length;
+  if (!(size >= 3 && size <= 8 && people.every((person) => isNonEmptyString(person?.name) && IMAGE_PATH.test(person.image ?? "")) && new Set(names).size === size)) {
+    return ['people must be 3-8 { "name": "...", "image": "images/..." } with different names'];
+  }
+  const errors = murdokuBoardErrors(task, size);
+  if (!isNonEmptyStringList(task.clues)) errors.push("clues must be a non-empty list of clues");
+  if (task.prompt !== undefined && !isNonEmptyString(task.prompt)) errors.push("prompt must be a non-empty string");
+  const items = Array.isArray(task.items) ? task.items : [];
+  if (!(items.length > 0 && items.every((item) => isNonEmptyString(item?.question) && names.includes(item?.culprit)))) {
+    errors.push('items must be at least one { "question": "...", "culprit": "<a person>" } besides cell, name and icon');
+  }
+  return errors.length > 0 ? errors : murdokuSolutionErrors(task, size, names);
+}
+
 const TASK_VALIDATORS = {
   quiz: validateQuiz,
   challenge: validateChallenge,
@@ -357,6 +412,7 @@ const TASK_VALIDATORS = {
   grouping: validateGrouping,
   wordsearch: validateWordSearch,
   walkmap: validateWalkmap,
+  murdoku: validateMurdoku,
 };
 export const TASK_TYPES = Object.keys(TASK_VALIDATORS);
 
