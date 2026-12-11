@@ -551,3 +551,29 @@ test("a walkable map's milestones list texts for its milestones (#355)", () => {
   assert.match(validateDoor({ door: 10, tasks: [{ ...walkmap, places, milestones: { later: ["x"] } }] }).join(), /milestones must/);
   assert.match(validateDoor({ door: 10, tasks: [{ ...walkmap, places, milestones: { food: [""] } }] }).join(), /milestones must/);
 });
+
+const murdokuTask = (overrides = {}) => ({
+  id: "m",
+  type: "murdoku",
+  rooms: ["AAB", "ABB", "CCC"],
+  roomNames: { A: "Köket", B: "Hallen", C: "Trädgården" },
+  objects: [{ cell: [0, 0], name: "Spis", icon: "x", blocks: true }],
+  items: [{ cell: [0, 2], name: "Degen", icon: "z", question: "Vem tog degen?", culprit: "Ellen" }],
+  people: [{ name: "Ellen", image: "images/e.webp" }, { name: "Haris", image: "images/h.webp" }, { name: "Findus", image: "images/f.webp" }],
+  clues: ["Haris var i köket."],
+  solution: { Ellen: [1, 2], Haris: [0, 1], Findus: [2, 0] },
+  ...overrides,
+});
+const murdokuDoor = (overrides) => ({ door: 18, tasks: [murdokuTask(overrides)] });
+
+test("a murdoku needs a square board of rooms, one person per row and column, and a culprit alone with the item (#365)", () => {
+  assert.deepEqual(validateDoor(murdokuDoor()), []);
+  assert.match(validateDoor(murdokuDoor({ rooms: ["AAB", "AB", "CCC"] })).join(), /rooms/);
+  assert.match(validateDoor(murdokuDoor({ roomNames: { A: "Köket", B: "Hallen" } })).join(), /roomNames/);
+  assert.match(validateDoor(murdokuDoor({ solution: { Ellen: [1, 2], Haris: [1, 0], Findus: [2, 0] } })).join(), /row and column/);
+  assert.match(validateDoor(murdokuDoor({ solution: { Ellen: [1, 2], Haris: [0, 0], Findus: [2, 1] } })).join(), /blocked/);
+  assert.match(validateDoor(murdokuDoor({ solution: { Ellen: [1, 2], Haris: [0, 1] } })).join(), /solution/);
+  const twoInHallen = { Ellen: [1, 2], Haris: [0, 1], Findus: [2, 0] };
+  assert.match(validateDoor(murdokuDoor({ solution: twoInHallen, items: [{ cell: [0, 2], name: "Degen", icon: "z", question: "Vem?", culprit: "Haris" }] })).join(), /alone/);
+  assert.match(validateDoor(murdokuDoor({ clues: [] })).join(), /clues/);
+});

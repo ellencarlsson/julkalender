@@ -24,6 +24,7 @@ import { createWalkmap } from "./walkmap-view.js";
 import { createPuzzle } from "./puzzle-view.js";
 import { createHotspot } from "./hotspot-view.js";
 import { createGrouping } from "./grouping-view.js";
+import { createMurdoku } from "./murdoku-view.js";
 import { createWordSearch } from "./wordsearch-view.js";
 import { envelope, letterAddress, letterSent, worksheetHeader } from "./worksheet-view.js";
 
@@ -38,7 +39,7 @@ const STATE_MESSAGES = {
 function taskPrompt(task) {
   if (task.type === "quiz") return task.question;
   if (task.type === "challenge") return task.description;
-  if (["matching", "catch", "puzzle", "grouping", "wordsearch", "walkmap"].includes(task.type)) return task.prompt ?? null;
+  if (["matching", "catch", "puzzle", "grouping", "wordsearch", "walkmap", "murdoku"].includes(task.type)) return task.prompt ?? null;
   if (task.type === "pick") return task.question ?? null;
   return null;
 }
@@ -115,6 +116,7 @@ const TASK_BUILDERS = {
   grouping: createGrouping,
   wordsearch: createWordSearch,
   walkmap: createWalkmap,
+  murdoku: createMurdoku,
 };
 
 function taskCard(task, door, progress, xp) {
