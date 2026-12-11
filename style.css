@@ -3380,11 +3380,12 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   background-repeat: no-repeat;
   box-shadow: none;
   cursor: pointer;
+  transform: rotate(var(--turn, 0deg));
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 #view-door .puzzle-piece--selected {
-  transform: scale(0.92);
+  transform: rotate(var(--turn, 0deg)) scale(0.92);
   outline: 4px solid #e0a526;
   outline-offset: -4px;
   box-shadow: 0 0 10px 2px rgba(224, 165, 38, 0.9);
@@ -3400,6 +3401,12 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 #view-door .puzzle-board--solved .puzzle-piece {
   border-radius: 0;
   cursor: default;
+}
+
+.puzzle-moves {
+  margin: 0.25rem 0 0;
+  text-align: center;
+  font-weight: 700;
 }
 
 .puzzle-status {
