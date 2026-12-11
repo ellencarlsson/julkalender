@@ -111,7 +111,21 @@ function restoreState(ctx) {
   const saved = decodeState(ctx.progress.crosswordEntries?.(ctx.key), count);
   if (!saved) return shuffle(ctx);
   Object.assign(ctx, saved);
-  if (hasLimit(ctx.task) && saved.movesLeft === null) ctx.movesLeft = minimumMoves(ctx.order, ctx.turns) + ctx.task.spareMoves;
+  // A save from when the door had a limit still carries moves left; without spareMoves it must not count down.
+  if (!hasLimit(ctx.task)) ctx.movesLeft = null;
+  else if (saved.movesLeft === null) ctx.movesLeft = minimumMoves(ctx.order, ctx.turns) + ctx.task.spareMoves;
+}
+
+/** A tap anywhere outside the board lets go of the picked piece; the listener leaves with the board. */
+function listenForOutsideTaps(ctx) {
+  const onTapAnywhere = (event) => {
+    if (ctx.board.isConnected) ctx.shown = true;
+    else if (ctx.shown) return document.removeEventListener("click", onTapAnywhere);
+    if (ctx.selected === null || ctx.board.contains(event.target)) return;
+    ctx.selected = null;
+    render(ctx);
+  };
+  document.addEventListener("click", onTapAnywhere);
 }
 
 /**
@@ -126,6 +140,7 @@ export function createPuzzle({ task, key, progress, card }) {
   const ctx = { task, key, progress, card, done: progress.isCompleted(key), selected: null };
   restoreState(ctx);
   const board = buildBoard(ctx);
+  listenForOutsideTaps(ctx);
   ctx.status = paragraph("task-status puzzle-status", ctx.done ? "Pusslet är klart!" : "");
   ctx.status.setAttribute("role", "status");
   if (hasLimit(task) && !ctx.done) ctx.moves = paragraph("puzzle-moves", "");
