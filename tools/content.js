@@ -341,6 +341,8 @@ function validateWordSearch(task) {
   return words.filter((word) => !findWord(grid, word)).map((word) => `word "${word}" is not in the grid`);
 }
 
+/** The floor patterns style.css draws for murdoku rooms. */
+const MURDOKU_FLOORS = ["parkett", "kakel", "gras", "halm", "plank", "sten"];
 const isCell = (value, size) => Array.isArray(value) && value.length === 2 && value.every((n) => Number.isInteger(n) && n >= 0 && n < size);
 
 function murdokuBoardErrors(task, size) {
@@ -353,8 +355,13 @@ function murdokuBoardErrors(task, size) {
   const errors = named ? [] : ["roomNames must name every room letter"];
   const things = [...(task.objects ?? []), ...(Array.isArray(task.items) ? task.items : [])];
   if (task.objects !== undefined && !Array.isArray(task.objects)) errors.push("objects must be a list");
-  if (!things.every((thing) => isPlainObject(thing) && isCell(thing.cell, size) && isNonEmptyString(thing.name) && isNonEmptyString(thing.icon))) {
-    errors.push('objects and items must be { "cell": [row, column], "name": "...", "icon": "..." }');
+  const hasPicture = (thing) => isNonEmptyString(thing.icon) || IMAGE_PATH.test(thing.image ?? "");
+  if (!things.every((thing) => isPlainObject(thing) && isCell(thing.cell, size) && isNonEmptyString(thing.name) && hasPicture(thing))) {
+    errors.push('objects and items must be { "cell": [row, column], "name": "...", "icon": "..." } or with "image": "images/..."');
+  }
+  const floors = task.floors;
+  if (floors !== undefined && !(isPlainObject(floors) && Object.entries(floors).every(([room, floor]) => letters.has(room) && MURDOKU_FLOORS.includes(floor)))) {
+    errors.push(`floors must map room letters to one of ${MURDOKU_FLOORS.join(", ")}`);
   }
   return errors;
 }
@@ -389,6 +396,7 @@ function validateMurdoku(task) {
   const errors = murdokuBoardErrors(task, size);
   if (!isNonEmptyStringList(task.clues)) errors.push("clues must be a non-empty list of clues");
   if (task.prompt !== undefined && !isNonEmptyString(task.prompt)) errors.push("prompt must be a non-empty string");
+  if (task.rules !== undefined && !isNonEmptyStringList(task.rules)) errors.push("rules must be a non-empty list of rules");
   const items = Array.isArray(task.items) ? task.items : [];
   if (!(items.length > 0 && items.every((item) => isNonEmptyString(item?.question) && names.includes(item?.culprit)))) {
     errors.push('items must be at least one { "question": "...", "culprit": "<a person>" } besides cell, name and icon');

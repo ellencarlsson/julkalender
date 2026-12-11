@@ -23,12 +23,12 @@ function portrait(person) {
 
 const personByName = (task, name) => task.people.find((person) => person.name === name);
 
-/** A square's furniture or item as its icon, with the name for screen readers and on hover. */
+/** A square's furniture or item as its picture or icon, with the name on hover. */
 function squareThing(thing, className) {
-  const icon = element("span", className, thing.icon);
-  icon.title = thing.name;
-  icon.setAttribute("aria-hidden", "true");
-  return icon;
+  const picture = thing.image ? Object.assign(element("img", `${className} mdk-thing-image`), { src: thing.image, alt: "" }) : element("span", className, thing.icon);
+  picture.title = thing.name;
+  picture.setAttribute("aria-hidden", "true");
+  return picture;
 }
 
 function squareLabel(ctx, cell) {
@@ -43,8 +43,10 @@ function squareLabel(ctx, cell) {
 function squareClasses(ctx, cell) {
   const edges = roomEdges(ctx.task, cell);
   const sides = Object.keys(edges).filter((side) => edges[side]).map((side) => `mdk-edge-${side}`);
-  const room = `mdk-room-${Object.keys(ctx.task.roomNames).indexOf(roomAt(ctx.task, cell)) % 6}`;
-  return ["mdk-square", room, ...sides, ...(isBlocked(ctx.task, cell) ? ["mdk-square--blocked"] : [])].join(" ");
+  const letter = roomAt(ctx.task, cell);
+  const room = `mdk-room-${Object.keys(ctx.task.roomNames).indexOf(letter) % 6}`;
+  const floor = ctx.task.floors?.[letter];
+  return ["mdk-square", room, ...(floor ? [`mdk-floor-${floor}`] : []), ...sides, ...(isBlocked(ctx.task, cell) ? ["mdk-square--blocked"] : [])].join(" ");
 }
 
 function drawSquare(ctx, cell) {
@@ -183,6 +185,13 @@ async function finish(ctx) {
   }
 }
 
+function ruleList(task) {
+  if (!task.rules) return [];
+  const list = element("ul", "mdk-rules");
+  list.append(...task.rules.map((rule) => element("li", "", rule)));
+  return [element("h3", "mdk-heading", "Regler"), list];
+}
+
 function clueList(task) {
   const list = element("ol", "mdk-clues");
   list.append(...task.clues.map((clue) => element("li", "", clue)));
@@ -191,7 +200,8 @@ function clueList(task) {
 
 function legendLine(title, things) {
   const line = element("p", "mdk-legend");
-  line.append(element("strong", "", `${title} `), things.map((thing) => `${thing.icon} ${thing.name}`).join(", "));
+  line.append(element("strong", "", `${title} `));
+  things.forEach((thing, index) => line.append(...(index ? [", "] : []), squareThing(thing, "mdk-legend-icon"), ` ${thing.name}`));
   return line;
 }
 
@@ -221,7 +231,7 @@ const labelMap = (task) => new Map([...roomLabelCells(task)].map(([room, cell]) 
  * Builds a murdoku task.
  *
  * Args:
- *   options: { task, key, progress, card, xp } where task has rooms, roomNames, objects, items (each with a
+ *   options: { task, key, progress, card, xp } where task has rooms, roomNames, optional floors and rules, objects, items (each with a
  *     question and culprit), people, clues and solution.
  * Returns:
  *   The elements to append to the card.
@@ -242,5 +252,5 @@ export function createMurdoku({ task, key, progress, card, xp }) {
   if (!placementProblem(task, placement)) checkBoard(ctx);
   else redraw(ctx);
   const check = ctx.locked ? [] : [ctx.checkButton];
-  return [element("h3", "mdk-heading", "Ledtrådar"), clueList(task), ctx.tray, ctx.board, legend(task), ...check, ctx.status, ctx.questions];
+  return [...ruleList(task), element("h3", "mdk-heading", "Ledtrådar"), clueList(task), ctx.tray, ctx.board, legend(task), ...check, ctx.status, ctx.questions];
 }
