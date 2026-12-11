@@ -261,6 +261,8 @@ function validatePuzzle(task) {
   const errors = IMAGE_PATH.test(task.picture ?? "") ? [] : ["picture must be a path like images/name.webp"];
   if (!isPuzzleSide(task.cols) || !isPuzzleSide(task.rows)) errors.push("cols and rows must be whole numbers 2-8");
   if (task.prompt !== undefined && !isNonEmptyString(task.prompt)) errors.push("prompt must be a non-empty string");
+  const validSpare = task.spareMoves === undefined || (Number.isInteger(task.spareMoves) && task.spareMoves >= 0);
+  if (!validSpare) errors.push("spareMoves must be a whole number 0 or more");
   return errors;
 }
 

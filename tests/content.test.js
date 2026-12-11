@@ -263,6 +263,8 @@ test("a puzzle needs a picture and 2-8 columns and rows", () => {
   assert.deepEqual(validateDoor(puzzleDoor({})), []);
   assert.match(validateDoor(puzzleDoor({ cols: 1 })).join(), /cols and rows/);
   assert.match(validateDoor(puzzleDoor({ picture: "jul.webp" })).join(), /picture must be/);
+  assert.deepEqual(validateDoor(puzzleDoor({ spareMoves: 15 })), []);
+  assert.match(validateDoor(puzzleDoor({ spareMoves: -1 })).join(), /spareMoves must/);
 });
 
 test("grouping needs named groups of 2+ items, as text or pictures, sizes may differ", () => {
