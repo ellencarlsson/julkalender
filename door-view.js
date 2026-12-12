@@ -101,7 +101,7 @@ const OWN_HINT = new Set(["quiz", "pick", "sudoku", "crossword", "walkmap"]);
 
 /** Each task type's own controls; every builder returns the elements to append to the card. */
 const TASK_BUILDERS = {
-  challenge: ({ card, key, progress }) => photoSentControls(card, progress.isCompleted(key), (done) => (done ? progress.complete(key) : progress.uncomplete(key))),
+  challenge: ({ task, card, key, progress }) => photoSentControls(card, progress.isCompleted(key), (done) => (done ? progress.complete(key) : progress.uncomplete(key)), task.checkLabel),
   crossword: (options) => [createCrossword(options)],
   quiz: createQuiz,
   matching: createMatching,

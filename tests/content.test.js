@@ -121,6 +121,11 @@ const challengeDoor = (overrides = {}) => ({
   tasks: [{ id: "d", type: "challenge", description: "Hitta", ...overrides }],
 });
 
+test("a challenge may replace the checkbox text with a non-empty checkLabel", () => {
+  assert.deepEqual(validateDoor(challengeDoor({ checkLabel: "Vi har bakat pepparkakor" })), []);
+  assert.match(validateDoor(challengeDoor({ checkLabel: "" })).join(), /checkLabel must be/);
+});
+
 test("task with an image in images/ and alt text is valid", () => {
   assert.deepEqual(validateDoor(challengeDoor({ image: "images/door-2-dexter.jpg", alt: "Dexter" })), []);
 });
