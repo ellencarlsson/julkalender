@@ -198,25 +198,6 @@ function clueList(task) {
   return list;
 }
 
-function legendLine(title, things) {
-  const line = element("p", "mdk-legend");
-  line.append(element("strong", "", `${title} `));
-  things.forEach((thing, index) => line.append(...(index ? [", "] : []), squareThing(thing, "mdk-legend-icon"), ` ${thing.name}`));
-  return line;
-}
-
-/** What each icon on the board is: first what takes up its square, then what you can stand on. */
-function legend(task) {
-  const things = [...new Map([...task.items, ...(task.objects ?? [])].map((thing) => [thing.name, thing])).values()];
-  const blocks = (thing) => thing.blocks || task.items.includes(thing);
-  const lines = [legendLine("Ingen kan stå på:", things.filter(blocks))];
-  const free = things.filter((thing) => !blocks(thing));
-  if (free.length) lines.push(legendLine("Man kan stå på:", free));
-  const legendBox = element("div", "mdk-legend-box");
-  legendBox.append(...lines);
-  return legendBox;
-}
-
 function solvedView(task) {
   const placement = new Map(Object.entries(task.solution));
   const ctx = { task, placement, locked: true, labels: labelMap(task), board: element("div", "mdk-board"), selected: null };
@@ -252,5 +233,5 @@ export function createMurdoku({ task, key, progress, card, xp }) {
   if (!placementProblem(task, placement)) checkBoard(ctx);
   else redraw(ctx);
   const check = ctx.locked ? [] : [ctx.checkButton];
-  return [...ruleList(task), element("h3", "mdk-heading", "Ledtrådar"), clueList(task), ctx.tray, ctx.board, legend(task), ...check, ctx.status, ctx.questions];
+  return [...ruleList(task), element("h3", "mdk-heading", "Ledtrådar"), clueList(task), ctx.tray, ctx.board, ...check, ctx.status, ctx.questions];
 }
