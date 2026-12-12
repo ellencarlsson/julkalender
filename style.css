@@ -4710,21 +4710,86 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 .mdk-room-4 { background: #f0d4d8; }
 .mdk-room-5 { background: #e2dbef; }
 
-.mdk-square--blocked {
-  background-image: repeating-linear-gradient(45deg, transparent 0 6px, rgba(58, 39, 22, 0.08) 6px 8px);
+/* Stripes over the floor where nobody can stand. */
+.mdk-square--blocked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(45deg, transparent 0 6px, rgba(58, 39, 22, 0.12) 6px 8px);
+  pointer-events: none;
+}
+
+/* Floors (#367): each room its own pattern; the square's own size sets the scale so the patterns line up. */
+.mdk-floor-parkett {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 calc(25% - 1px), rgba(92, 58, 28, 0.35) calc(25% - 1px) 25%),
+    linear-gradient(90deg, #d9b385, #caa06f 50%, #d9b385);
+}
+
+.mdk-floor-kakel {
+  background: conic-gradient(#f4f1ea 25%, #c9d6e4 0 50%, #f4f1ea 0 75%, #c9d6e4 0) 0 0 / 50% 50%;
+}
+
+.mdk-floor-gras {
+  background:
+    radial-gradient(circle at 20% 30%, rgba(46, 104, 46, 0.35) 0 2px, transparent 3px) 0 0 / 33% 33%,
+    radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.5) 0 1.5px, transparent 2.5px) 0 0 / 50% 50%,
+    #bcd9a8;
+}
+
+.mdk-floor-halm {
+  background:
+    repeating-linear-gradient(60deg, transparent 0 5px, rgba(166, 128, 40, 0.35) 5px 6px),
+    repeating-linear-gradient(-30deg, transparent 0 7px, rgba(255, 246, 200, 0.5) 7px 8px),
+    #ead48f;
+}
+
+.mdk-floor-plank {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(33% - 1px), rgba(70, 45, 25, 0.45) calc(33% - 1px) 33%),
+    linear-gradient(#b8936b, #a9825a);
+}
+
+.mdk-floor-sten {
+  background:
+    radial-gradient(ellipse at 30% 30%, #d6d3cc 0 30%, transparent 32%) 0 0 / 50% 50%,
+    radial-gradient(ellipse at 75% 70%, #c4c0b8 0 28%, transparent 30%) 0 0 / 50% 50%,
+    #a9a59c;
 }
 
 .mdk-room-name {
   position: absolute;
   top: 1px;
   left: 2px;
-  z-index: 1;
+  z-index: 2;
   max-width: calc(300% - 4px);
+  padding: 0 2px;
+  border-radius: 2px;
+  background: rgba(255, 250, 240, 0.75);
   font-family: var(--hand-font);
   font-size: clamp(0.55rem, 2.2vw, 0.8rem);
   line-height: 1;
   white-space: nowrap;
   pointer-events: none;
+}
+
+.mdk-thing-image {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+}
+
+.mdk-legend-icon.mdk-thing-image {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.3em;
+}
+
+.mdk-rules {
+  margin: 0 0 1rem;
+  padding-left: 1.3rem;
+  font-size: 1.05rem;
+  line-height: 1.5;
 }
 
 .mdk-object,

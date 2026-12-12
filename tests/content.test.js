@@ -579,3 +579,11 @@ test("a murdoku needs a square board of rooms, one person per row and column, an
   assert.match(validateDoor(murdokuDoor({ solution: twoInHallen, items: [{ cell: [0, 2], name: "Degen", icon: "z", question: "Vem?", culprit: "Haris" }] })).join(), /alone/);
   assert.match(validateDoor(murdokuDoor({ clues: [] })).join(), /clues/);
 });
+
+test("a murdoku may list rules, give items a picture instead of an icon and name a floor per room (#367)", () => {
+  const crumbs = { cell: [0, 2], name: "Smulor", image: "images/door-18/smulor.webp", question: "Vem?", culprit: "Ellen" };
+  assert.deepEqual(validateDoor(murdokuDoor({ rules: ["En per rad."], items: [crumbs], floors: { A: "kakel", B: "parkett", C: "gras" } })), []);
+  assert.match(validateDoor(murdokuDoor({ rules: [] })).join(), /rules/);
+  assert.match(validateDoor(murdokuDoor({ items: [{ ...crumbs, image: "smulor.webp" }] })).join(), /icon/);
+  assert.match(validateDoor(murdokuDoor({ floors: { A: "lava" } })).join(), /floors/);
+});
