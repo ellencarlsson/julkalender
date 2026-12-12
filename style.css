@@ -4779,12 +4779,6 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   object-fit: contain;
 }
 
-.mdk-legend-icon.mdk-thing-image {
-  width: 1.3em;
-  height: 1.3em;
-  vertical-align: -0.3em;
-}
-
 .mdk-rules {
   margin: 0 0 1rem;
   padding-left: 1.3rem;
@@ -4809,16 +4803,6 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(58, 39, 22, 0.45);
   object-fit: cover;
-}
-
-.mdk-legend-box {
-  margin: 0 0 1rem;
-  font-size: 0.95rem;
-  line-height: 1.5;
-}
-
-.mdk-legend {
-  margin: 0 0 0.3rem;
 }
 
 .mdk-question-text,
