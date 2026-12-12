@@ -592,6 +592,14 @@ test("a murdoku needs a square board of rooms, one person per row and column, an
   assert.match(validateDoor(murdokuDoor({ clues: [] })).join(), /clues/);
 });
 
+test("a misleading murdoku item may point away from its culprit, and an item may carry a reveal text (#375)", () => {
+  const twoInHallen = { Ellen: [1, 2], Haris: [0, 1], Findus: [2, 0] };
+  const crumbs = { cell: [0, 2], name: "Smulor", icon: "z", question: "Vem?", culprit: "Haris", misleading: true, reveal: "Det var Haris!" };
+  assert.deepEqual(validateDoor(murdokuDoor({ solution: twoInHallen, items: [crumbs] })), []);
+  assert.match(validateDoor(murdokuDoor({ items: [{ ...crumbs, misleading: "ja" }] })).join(), /misleading/);
+  assert.match(validateDoor(murdokuDoor({ items: [{ ...crumbs, reveal: "" }] })).join(), /reveal/);
+});
+
 test("a murdoku may list rules, give items a picture instead of an icon and name a floor per room (#367)", () => {
   const crumbs = { cell: [0, 2], name: "Smulor", image: "images/door-18/smulor.webp", question: "Vem?", culprit: "Ellen" };
   assert.deepEqual(validateDoor(murdokuDoor({ rules: ["En per rad."], items: [crumbs], floors: { A: "kakel", B: "parkett", C: "gras" } })), []);

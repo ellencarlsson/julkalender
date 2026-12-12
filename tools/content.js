@@ -371,7 +371,7 @@ function murdokuBoardErrors(task, size) {
   return errors;
 }
 
-/** Every person once, one per row and column, never on a blocked square, and each culprit alone in its item's room. */
+/** Every person once, one per row and column, never on a blocked square, and each culprit alone in its item's room unless the item is misleading. */
 function murdokuSolutionErrors(task, size, names) {
   const solution = task.solution;
   if (!(isPlainObject(solution) && names.length === size && names.every((name) => isCell(solution[name], size)) && Object.keys(solution).length === size)) {
@@ -383,7 +383,7 @@ function murdokuSolutionErrors(task, size, names) {
   const blocked = (cell) => [...(task.objects ?? []).filter((object) => object.blocks), ...task.items].some((thing) => thing.cell[0] === cell[0] && thing.cell[1] === cell[1]);
   if (cells.some(blocked)) errors.push("solution puts someone on a blocked square");
   const room = ([row, column]) => task.rooms[row][column];
-  for (const item of task.items) {
+  for (const item of task.items.filter((thing) => !thing.misleading)) {
     const there = names.filter((name) => room(solution[name]) === room(item.cell));
     if (!(there.length === 1 && there[0] === item.culprit)) errors.push(`${item.culprit} must be alone in the room with ${item.name}`);
   }
@@ -406,6 +406,8 @@ function validateMurdoku(task) {
   if (!(items.length > 0 && items.every((item) => isNonEmptyString(item?.question) && names.includes(item?.culprit)))) {
     errors.push('items must be at least one { "question": "...", "culprit": "<a person>" } besides cell, name and icon');
   }
+  if (items.some((item) => item?.reveal !== undefined && !isNonEmptyString(item.reveal))) errors.push("an item's reveal must be a non-empty string");
+  if (items.some((item) => item?.misleading !== undefined && typeof item.misleading !== "boolean")) errors.push("an item's misleading must be true or false");
   return errors.length > 0 ? errors : murdokuSolutionErrors(task, size, names);
 }
 
