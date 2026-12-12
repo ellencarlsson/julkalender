@@ -163,13 +163,15 @@ function questionBlock(ctx, item) {
   return block;
 }
 
+const revealText = (item) => item.reveal ?? `Det var ${item.culprit}!`;
+
 function answer(ctx, question, name) {
   if (name !== question.item.culprit) {
     question.status.textContent = `Nej, det var inte ${name}.`;
     return;
   }
   question.solved = true;
-  question.answers.replaceWith(element("p", "mdk-culprit", `Det var ${name}!`));
+  question.answers.replaceWith(element("p", "mdk-culprit", revealText(question.item)));
   question.status.remove();
   if (ctx.questionStates.every((state) => state.solved)) finish(ctx);
 }
@@ -202,7 +204,7 @@ function solvedView(task) {
   const placement = new Map(Object.entries(task.solution));
   const ctx = { task, placement, locked: true, labels: labelMap(task), board: element("div", "mdk-board"), selected: null };
   drawBoard(ctx);
-  const culprits = task.items.map((item) => element("p", "mdk-culprit", `${item.question} Det var ${item.culprit}!`));
+  const culprits = task.items.map((item) => element("p", "mdk-culprit", `${item.question} ${revealText(item)}`));
   return [ctx.board, ...culprits, doneState(CHALLENGE_DONE_LABEL)];
 }
 
@@ -213,7 +215,7 @@ const labelMap = (task) => new Map([...roomLabelCells(task)].map(([room, cell]) 
  *
  * Args:
  *   options: { task, key, progress, card, xp } where task has rooms, roomNames, optional floors and rules, objects, items (each with a
- *     question and culprit), people, clues and solution.
+ *     question and culprit, optionally misleading and a reveal text), people, clues and solution.
  * Returns:
  *   The elements to append to the card.
  */
