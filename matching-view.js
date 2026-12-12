@@ -9,6 +9,7 @@ import { paragraph } from "./task-ui.js";
 
 const WRONG_MS = 600;
 const INSTRUCTION = "Para ihop rätt saker. Tryck på två saker som hör ihop, i vilken ordning du vill.";
+const instruction = (task) => (task.hideInstruction ? [] : [paragraph("task-instruction", INSTRUCTION)]);
 const NOT_YET = "Inte rätt än – byt några par och försök igen.";
 
 const card = (ctx, role, pair) => ctx.root.querySelector(`.match-${role}[data-pair="${pair}"]`);
@@ -198,7 +199,7 @@ export function createMatching({ task, key, progress, card: taskCard }) {
     lockAll(ctx);
     return [ctx.root];
   }
-  if (!task.pairHint) return [paragraph("task-instruction", INSTRUCTION), ctx.root, ctx.status];
+  if (!task.pairHint) return [...instruction(task), ctx.root, ctx.status];
   task.pairs.forEach((_, pair) => progress.isWordRevealed?.(pairHintKey(key, pair)) && revealPair(ctx, pair));
-  return [pairHint(ctx), paragraph("task-instruction", INSTRUCTION), ctx.root, ctx.status];
+  return [pairHint(ctx), ...instruction(task), ctx.root, ctx.status];
 }

@@ -173,6 +173,13 @@ test("a matching task with text and image sides is valid", () => {
   assert.deepEqual(validateDoor(matchingDoor(pairs)), []);
 });
 
+test("a matching task may hide its instruction with hideInstruction true or false", () => {
+  const pairs = [{ item: { text: "a" }, target: { text: "b" } }, { item: { text: "c" }, target: { text: "d" } }];
+  const door = (hideInstruction) => ({ door: 11, tasks: [{ id: "h", type: "matching", pairs, hideInstruction }] });
+  assert.deepEqual(validateDoor(door(true)), []);
+  assert.match(validateDoor(door("ja")).join(), /hideInstruction must be/);
+});
+
 test("matching needs at least two pairs, each side either text or an image", () => {
   assert.match(validateDoor(matchingDoor([{ item: { text: "a" }, target: { text: "b" } }])).join(), /at least 2 pairs/);
   const bad = [{ item: { text: "a", image: "images/x.jpg" }, target: { text: "b" } }, { item: {}, target: { image: "https://x.se/y.jpg" } }];
