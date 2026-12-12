@@ -105,7 +105,9 @@ function validateQuiz(task) {
 }
 
 function validateChallenge(task) {
-  return isNonEmptyString(task.description) ? [] : ["description must be a non-empty string"];
+  const errors = isNonEmptyString(task.description) ? [] : ["description must be a non-empty string"];
+  if (task.checkLabel !== undefined && !isNonEmptyString(task.checkLabel)) errors.push("checkLabel must be a non-empty string");
+  return errors;
 }
 
 /** Any task may show a recipe card: a bake to do (door 5) or one to guess (door 14). */

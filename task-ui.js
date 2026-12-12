@@ -57,15 +57,16 @@ export async function saveTick(label, checkbox, save, onSaved = () => {}) {
  *   card: the card to mark as done.
  *   done: whether it is already completed.
  *   save: async function that stores the tick (true) or its removal (false).
+ *   text: the text beside the checkbox; defaults to the photo-sent text.
  * Returns:
  *   The elements to append to the card.
  */
-export function photoSentControls(card, done, save) {
+export function photoSentControls(card, done, save, text = PHOTO_SENT_LABEL) {
   const label = Object.assign(document.createElement("label"), { className: `sq-item photo-sent${done ? " sq-item--done" : ""}` });
   const checkbox = Object.assign(document.createElement("input"), { type: "checkbox", className: "sq-check", checked: done });
-  const text = Object.assign(document.createElement("span"), { className: "sq-text", textContent: PHOTO_SENT_LABEL });
+  const caption = Object.assign(document.createElement("span"), { className: "sq-text", textContent: text });
   checkbox.addEventListener("change", () => saveTick(label, checkbox, save, (ticked) => card.classList.toggle("task--done", ticked)));
-  label.append(checkbox, text);
+  label.append(checkbox, caption);
   return [label];
 }
 
