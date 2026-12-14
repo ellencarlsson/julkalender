@@ -320,6 +320,12 @@ test("grouping may turn on the chokladboll item hint with a boolean", () => {
   assert.match(validateDoor(door("ja")).join(), /itemHint must be true or false/);
 });
 
+test("a grouping picture may be tall, a text item may not", () => {
+  const door = (item) => ({ door: 15, tasks: [{ id: "g", type: "grouping", groups: [{ name: "a", items: [item, { text: "b" }] }] }] });
+  assert.deepEqual(validateDoor(door({ image: "images/door-23/a.webp", alt: "a", tall: true })), []);
+  assert.match(validateDoor(door({ text: "a", tall: true })).join(), /tall must be true or false on a picture/);
+});
+
 test("svg images are accepted", () => {
   assert.deepEqual(validateDoor(quizDoor({ image: "images/door-22/butan.svg", alt: "Butan" })), []);
 });
