@@ -1,11 +1,11 @@
 /**
  * Sled game: the rider sleds up the screen while the snowy hill scrolls down past it. The player steers left and right
- * past obstacles and picks up candy. Four levels, from very easy to very hard: picking up the goal
+ * past obstacles and picks up candy. Four levels, from very easy to very hard: picking up exactly the
  * number of candies finishes a level, but hitting an obstacle restarts it. The finished levels are
  * saved; the last level completes the task.
  */
 import { encodeLevels, levelsDone } from "./lib/catch.js";
-import { CANDY_REACH, LEVEL_COUNT, OBSTACLE_REACH, RIDER_Y, clampRider, levelSettings, pickKind, slide, spawnX, touches } from "./lib/sled.js";
+import { CANDY_REACH, LEVEL_COUNT, OBSTACLE_REACH, RIDER_Y, clampRider, goalText, isGoalMet, isOverGoal, levelSettings, pickCandy, pickKind, slide, spawnX, touches } from "./lib/sled.js";
 
 const KEY_SPEED = 130;
 const SPAWN_Y = -10;
@@ -29,7 +29,10 @@ function place(node, x, y) {
 }
 
 function thingNode(ctx, kind) {
-  if (kind === "candy") return { node: picture(ctx.task.candy, "sled-thing sled-candy") };
+  if (kind === "candy") {
+    const id = pickCandy(Math.random, levelGoal(ctx));
+    return { node: picture(candyById(ctx, id).image, "sled-thing sled-candy"), candy: id };
+  }
   const obstacle = ctx.task.obstacles[Math.floor(Math.random() * ctx.task.obstacles.length)];
   const moving = obstacle.moves ? { direction: Math.random() < 0.5 ? -1 : 1 } : {};
   return { node: picture(obstacle.image, `sled-thing sled-obstacle${obstacle.moves ? " sled-obstacle--moving" : ""}`), name: obstacle.name, ...moving };
@@ -48,11 +51,30 @@ function removeThing(ctx, thing) {
   ctx.things = ctx.things.filter((other) => other !== thing);
 }
 
+const levelGoal = (ctx) => ctx.task.goals[ctx.level - 1];
+const candyById = (ctx, id) => ctx.task.candies.find((candy) => candy.id === id);
+
 function pickUp(ctx, thing) {
   removeThing(ctx, thing);
-  ctx.picked++;
-  ctx.count.textContent = `${ctx.picked} / ${ctx.goal}`;
-  if (ctx.picked >= ctx.goal) finishLevel(ctx);
+  ctx.picked[thing.candy] = (ctx.picked[thing.candy] ?? 0) + 1;
+  if (isOverGoal(ctx.picked, levelGoal(ctx), thing.candy)) return tooMany(ctx, thing.candy);
+  renderCounter(ctx);
+  if (isGoalMet(ctx.picked, levelGoal(ctx))) finishLevel(ctx);
+}
+
+/** One chip per candy on this level: its picture and how many of the goal are picked up. */
+function renderCounter(ctx) {
+  const chips = Object.entries(levelGoal(ctx)).map(([id, count]) => {
+    const chip = element("span", "sled-count");
+    chip.append(picture(candyById(ctx, id).image, "catch-counter-icon"), element("span", "", `${ctx.picked[id] ?? 0} / ${count}`));
+    return chip;
+  });
+  ctx.counter.replaceChildren(...chips);
+}
+
+function tooMany(ctx, id) {
+  clearThings(ctx);
+  showOverlay(ctx, `Oj! Du tog ${candyById(ctx, id).one} för mycket. Börja om nivå ${ctx.level}.`, "Försök igen");
 }
 
 /** A sliding obstacle faces the way it is going. */
@@ -145,8 +167,8 @@ function start(ctx) {
   clearThings(ctx);
   ctx.trailPoints = [];
   ctx.rider.classList.remove("sled-rider--crashed");
-  Object.assign(ctx, { picked: 0, running: true, untilSpawn: 0.6, last: performance.now() });
-  ctx.count.textContent = `0 / ${ctx.goal}`;
+  Object.assign(ctx, { picked: {}, running: true, untilSpawn: 0.6, last: performance.now() });
+  renderCounter(ctx);
   ctx.overlay.hidden = true;
   ctx.field.focus();
   requestAnimationFrame((time) => tick(ctx, time));
@@ -167,12 +189,18 @@ function crash(ctx, thing) {
 }
 
 const isUnlocked = (ctx, level) => level <= Math.min(LEVEL_COUNT, ctx.done + 1);
-const levelIntro = (ctx) => `Nivå ${ctx.level}: plocka ${ctx.goal} polkagrisar!`;
+/** With more than one kind of candy, taking too many becomes possible, so the intro warns about it. */
+function levelIntro(ctx) {
+  const goal = levelGoal(ctx);
+  const warning = Object.keys(goal).length > 1 ? " Inte en enda för mycket!" : "";
+  return `Nivå ${ctx.level}: plocka ${goalText(goal, ctx.task.candies)}!${warning}`;
+}
 
 function chooseLevel(ctx, level) {
   if (ctx.running || !isUnlocked(ctx, level)) return;
-  ctx.level = level;
+  Object.assign(ctx, { level, picked: {} });
   renderStars(ctx);
+  renderCounter(ctx);
   showOverlay(ctx, levelIntro(ctx), `Starta nivå ${level}`);
 }
 
@@ -201,9 +229,10 @@ async function finishLevel(ctx) {
   clearThings(ctx);
   const finished = ctx.level;
   ctx.done = Math.max(ctx.done, finished);
-  if (finished < LEVEL_COUNT) ctx.level = finished + 1;
+  if (finished < LEVEL_COUNT) Object.assign(ctx, { level: finished + 1, picked: {} });
   renderStars(ctx);
-  if (finished < LEVEL_COUNT) showOverlay(ctx, `Nivå ${finished} klar! Nästa nivå går lite fortare.`, `Starta nivå ${ctx.level}`);
+  renderCounter(ctx);
+  if (finished < LEVEL_COUNT) showOverlay(ctx, `Nivå ${finished} klar! Nästa nivå går lite fortare. ${levelIntro(ctx)}`, `Starta nivå ${ctx.level}`);
   else showOverlay(ctx, `Alla ${LEVEL_COUNT} nivåer klara!`, `Åk nivå ${LEVEL_COUNT} igen`);
   try {
     await saveProgress(ctx);
@@ -251,9 +280,8 @@ function buildField(ctx) {
   ctx.field = element("div", "catch-field sled-field");
   ctx.field.tabIndex = 0;
   ctx.field.setAttribute("aria-label", "Styr pulkan förbi hindren och plocka polkagrisar. Styr med musen, fingret eller piltangenterna.");
-  ctx.count = element("span", "", `0 / ${ctx.goal}`);
-  ctx.counter = element("p", "catch-counter");
-  ctx.counter.append(picture(ctx.task.candy, "catch-counter-icon"), ctx.count);
+  ctx.counter = element("p", "catch-counter sled-counter");
+  renderCounter(ctx);
   ctx.stars = element("div", "catch-stars");
   ctx.stars.setAttribute("role", "group");
   renderStars(ctx);
@@ -268,14 +296,16 @@ function buildField(ctx) {
  * Builds a sled game task.
  *
  * Args:
- *   options: { task, key, progress, card } with task.rider, task.sled and task.candy (pictures), obstacles ({ image, name }
- *   each, the name read as "Du körde in i <name>", and moves: true for one that slides across the hill) and goal (candies per level).
+ *   options: { task, key, progress, card } with task.rider and task.sled (pictures), obstacles ({ image, name }
+ *   each, the name read as "Du körde in i <name>", and moves: true for one that slides across the hill), candies
+ *   ({ id, image, one, many } each, as in "Du tog <one> för mycket" and "plocka 4 <many>") and goals (one per
+ *   level, candy id to the exact number to pick up).
  * Returns:
  *   The elements to append to the card.
  */
 export function createSledGame({ task, key, progress, card }) {
   const done = progress.isCompleted(key) ? LEVEL_COUNT : levelsDone(progress.crosswordEntries?.(key), LEVEL_COUNT);
   const level = Math.min(LEVEL_COUNT, done + 1);
-  const ctx = { task, key, progress, card, goal: task.goal, done, level, things: [], trailPoints: [], picked: 0, scroll: 0, running: false, keyDirection: 0, riderX: 50 };
+  const ctx = { task, key, progress, card, done, level, things: [], trailPoints: [], picked: {}, scroll: 0, running: false, keyDirection: 0, riderX: 50 };
   return [buildField(ctx)];
 }

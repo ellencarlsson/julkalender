@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CANDY_REACH, LEVEL_COUNT, OBSTACLE_REACH, RIDER_Y, clampRider, levelSettings, pickKind, slide, spawnX, touches } from "../lib/sled.js";
+import { CANDY_REACH, LEVEL_COUNT, OBSTACLE_REACH, RIDER_Y, clampRider, goalText, isGoalMet, isOverGoal, levelSettings, pickCandy, pickKind, slide, spawnX, touches } from "../lib/sled.js";
 import { levelsDone } from "../lib/catch.js";
 
 test("each sled level is faster, busier and has more obstacles than the last", () => {
@@ -39,4 +39,27 @@ test("a moving obstacle slides sideways and turns back at the edges (#382)", () 
   const atLeft = slide(10, -1, 20, 0.5);
   assert.equal(atLeft.direction, 1);
   assert.ok(atLeft.x > 0);
+});
+
+const CANDIES = [{ id: "polkagris", many: "polkagrisar" }, { id: "chokladboll", many: "chokladbollar" }, { id: "kanelbulle", many: "kanelbullar" }];
+
+test("a level's goal names each candy and count (#385)", () => {
+  assert.equal(goalText({ polkagris: 15 }, CANDIES), "15 polkagrisar");
+  assert.equal(goalText({ polkagris: 10, chokladboll: 4 }, CANDIES), "10 polkagrisar och 4 chokladbollar");
+  assert.equal(goalText({ polkagris: 8, kanelbulle: 5, chokladboll: 3 }, CANDIES), "8 polkagrisar, 5 kanelbullar och 3 chokladbollar");
+});
+
+test("a level is won with exactly the goal, and one too many of a kind loses it (#385)", () => {
+  const goal = { polkagris: 2, chokladboll: 1 };
+  assert.ok(!isGoalMet({ polkagris: 2 }, goal));
+  assert.ok(isGoalMet({ polkagris: 2, chokladboll: 1 }, goal));
+  assert.ok(!isOverGoal({ polkagris: 2 }, goal, "polkagris"));
+  assert.ok(isOverGoal({ polkagris: 3 }, goal, "polkagris"));
+});
+
+test("only the level's candies fall, as often as their goal counts (#385)", () => {
+  const goal = { polkagris: 3, chokladboll: 1 };
+  assert.equal(pickCandy(() => 0, goal), "polkagris");
+  assert.equal(pickCandy(() => 0.7, goal), "polkagris");
+  assert.equal(pickCandy(() => 0.8, goal), "chokladboll");
 });

@@ -4922,3 +4922,14 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
     margin-inline: -1rem;
   }
 }
+
+/* One chip per candy kind on the level, side by side in the counter. */
+.sled-counter {
+  gap: 0.6rem;
+}
+
+.sled-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
