@@ -257,6 +257,19 @@ function validateCatch(task) {
   return errors;
 }
 
+const isObstacle = (value) => IMAGE_PATH.test(value?.image ?? "") && isNonEmptyString(value?.name);
+
+/** rider is the picture on the sled; each obstacle's name finishes "Du körde in i ..." when the rider hits it. */
+function validateSled(task) {
+  const errors = IMAGE_PATH.test(task.rider ?? "") ? [] : ["rider must be a path like images/name.webp"];
+  if (!(Array.isArray(task.obstacles) && task.obstacles.length > 0 && task.obstacles.every(isObstacle))) {
+    errors.push('obstacles must be a non-empty list of { "image": "images/...", "name": "..." }');
+  }
+  if (!(Number.isInteger(task.goal) && task.goal > 0)) errors.push("goal must be a positive whole number");
+  if (task.prompt !== undefined && !isNonEmptyString(task.prompt)) errors.push("prompt must be a non-empty string");
+  return errors;
+}
+
 const isPuzzleSide = (value) => Number.isInteger(value) && value >= 2 && value <= 8;
 
 function validatePuzzle(task) {
@@ -422,6 +435,7 @@ const TASK_VALIDATORS = {
   pick: validatePick,
   typing: validateTyping,
   catch: validateCatch,
+  sled: validateSled,
   puzzle: validatePuzzle,
   hotspot: validateHotspot,
   grouping: validateGrouping,

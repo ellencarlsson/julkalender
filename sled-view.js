@@ -1,0 +1,239 @@
+/**
+ * Sled game: the rider sleds down a snowy hill that scrolls upward. The player steers left and right
+ * past obstacles and picks up candy. Three levels, each faster than the last: picking up the goal
+ * number of candies finishes a level, but hitting an obstacle restarts it. The finished levels are
+ * saved; the last level completes the task.
+ */
+import { encodeLevels, levelsDone } from "./lib/catch.js";
+import { CANDY_REACH, LEVEL_COUNT, OBSTACLE_REACH, RIDER_Y, clampRider, levelSettings, pickKind, spawnX, touches } from "./lib/sled.js";
+
+const KEY_SPEED = 70;
+const SPAWN_Y = 110;
+const GONE_Y = -12;
+const CRASH_PAUSE_MS = 450;
+
+const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
+
+function picture(src, className) {
+  const image = Object.assign(element("img", className), { src, alt: "", draggable: false });
+  image.setAttribute("aria-hidden", "true");
+  return image;
+}
+
+function place(node, x, y) {
+  node.style.left = `${x}%`;
+  node.style.top = `${y}%`;
+}
+
+function thingNode(ctx, kind) {
+  if (kind === "candy") return { node: element("div", "sled-thing sled-candy") };
+  const obstacle = ctx.task.obstacles[Math.floor(Math.random() * ctx.task.obstacles.length)];
+  return { node: picture(obstacle.image, "sled-thing sled-obstacle"), name: obstacle.name };
+}
+
+function spawn(ctx) {
+  const kind = pickKind(Math.random, levelSettings(ctx.level).obstacleChance);
+  const thing = { kind, x: spawnX(Math.random), y: SPAWN_Y, ...thingNode(ctx, kind) };
+  place(thing.node, thing.x, thing.y);
+  ctx.field.append(thing.node);
+  ctx.things.push(thing);
+}
+
+function removeThing(ctx, thing) {
+  thing.node.remove();
+  ctx.things = ctx.things.filter((other) => other !== thing);
+}
+
+function pickUp(ctx, thing) {
+  removeThing(ctx, thing);
+  ctx.picked++;
+  ctx.count.textContent = `${ctx.picked} / ${ctx.goal}`;
+  if (ctx.picked >= ctx.goal) finishLevel(ctx);
+}
+
+/** Moves everything up the hill; candy within reach is picked up and an obstacle within reach is a crash. */
+function moveThings(ctx, dt) {
+  const speed = levelSettings(ctx.level).speed;
+  for (const thing of [...ctx.things]) {
+    thing.y -= speed * dt;
+    place(thing.node, thing.x, thing.y);
+    const reach = thing.kind === "candy" ? CANDY_REACH : OBSTACLE_REACH;
+    if (touches(ctx.riderX, thing, reach)) {
+      if (thing.kind === "obstacle") return crash(ctx, thing);
+      pickUp(ctx, thing);
+      if (!ctx.running) return;
+    } else if (thing.y < GONE_Y) removeThing(ctx, thing);
+  }
+}
+
+/** The snow pattern scrolls with the things on the hill, so the whole slope seems to slide past. */
+function scrollSnow(ctx, dt) {
+  ctx.scroll += levelSettings(ctx.level).speed * dt;
+  ctx.field.style.setProperty("--snow-offset", `${(-ctx.scroll / 100) * ctx.field.clientHeight}px`);
+}
+
+function tick(ctx, now) {
+  if (!ctx.running) return;
+  const dt = Math.min(0.05, (now - ctx.last) / 1000);
+  ctx.last = now;
+  if (ctx.keyDirection) steer(ctx, ctx.riderX + ctx.keyDirection * KEY_SPEED * dt);
+  ctx.untilSpawn -= dt;
+  if (ctx.untilSpawn <= 0) {
+    spawn(ctx);
+    ctx.untilSpawn = levelSettings(ctx.level).spawn;
+  }
+  scrollSnow(ctx, dt);
+  moveThings(ctx, dt);
+  if (ctx.running) requestAnimationFrame((time) => tick(ctx, time));
+}
+
+/** The rider leans the way it is heading. */
+function steer(ctx, x) {
+  const next = clampRider(x);
+  const lean = Math.max(-1, Math.min(1, (next - ctx.riderX) / 2));
+  ctx.riderX = next;
+  ctx.rider.style.left = `${next}%`;
+  ctx.rider.style.setProperty("--lean", `${lean * 12}deg`);
+}
+
+function clearThings(ctx) {
+  ctx.things.forEach((thing) => thing.node.remove());
+  ctx.things = [];
+}
+
+function start(ctx) {
+  clearThings(ctx);
+  ctx.rider.classList.remove("sled-rider--crashed");
+  Object.assign(ctx, { picked: 0, running: true, untilSpawn: 0.6, last: performance.now() });
+  ctx.count.textContent = `0 / ${ctx.goal}`;
+  ctx.overlay.hidden = true;
+  ctx.field.focus();
+  requestAnimationFrame((time) => tick(ctx, time));
+}
+
+function showOverlay(ctx, text, buttonText) {
+  ctx.running = false;
+  ctx.overlayText.textContent = text;
+  ctx.overlayButton.textContent = buttonText;
+  ctx.overlay.hidden = false;
+}
+
+/** The rider tumbles for a moment before the restart screen, so the crash is seen. */
+function crash(ctx, thing) {
+  ctx.running = false;
+  ctx.rider.classList.add("sled-rider--crashed");
+  setTimeout(() => showOverlay(ctx, `Krasch! Du körde in i ${thing.name}. Börja om nivå ${ctx.level}.`, "Försök igen"), CRASH_PAUSE_MS);
+}
+
+const isUnlocked = (ctx, level) => level <= Math.min(LEVEL_COUNT, ctx.done + 1);
+const levelIntro = (ctx) => `Nivå ${ctx.level}: plocka ${ctx.goal} polkagrisar!`;
+
+function chooseLevel(ctx, level) {
+  if (ctx.running || !isUnlocked(ctx, level)) return;
+  ctx.level = level;
+  renderStars(ctx);
+  showOverlay(ctx, levelIntro(ctx), `Starta nivå ${level}`);
+}
+
+function starButton(ctx, level) {
+  const star = element("button", level <= ctx.level ? "catch-star catch-star--on" : "catch-star", "★");
+  Object.assign(star, { type: "button", disabled: !isUnlocked(ctx, level) });
+  star.setAttribute("aria-label", `Nivå ${level}`);
+  star.addEventListener("click", () => chooseLevel(ctx, level));
+  return star;
+}
+
+function renderStars(ctx) {
+  ctx.stars.replaceChildren(...Array.from({ length: LEVEL_COUNT }, (_, index) => starButton(ctx, index + 1)));
+  ctx.stars.setAttribute("aria-label", `Nivå ${ctx.level} av ${LEVEL_COUNT}`);
+}
+
+async function saveProgress(ctx) {
+  await ctx.progress.saveCrossword?.(ctx.key, encodeLevels(ctx.done));
+  if (ctx.done === LEVEL_COUNT && !ctx.progress.isCompleted(ctx.key)) {
+    await ctx.progress.complete(ctx.key);
+    ctx.card.classList.add("task--done");
+  }
+}
+
+async function finishLevel(ctx) {
+  clearThings(ctx);
+  const finished = ctx.level;
+  ctx.done = Math.max(ctx.done, finished);
+  if (finished < LEVEL_COUNT) ctx.level = finished + 1;
+  renderStars(ctx);
+  if (finished < LEVEL_COUNT) showOverlay(ctx, `Nivå ${finished} klar! Nästa nivå går lite fortare.`, `Starta nivå ${ctx.level}`);
+  else showOverlay(ctx, `Alla ${LEVEL_COUNT} nivåer klara!`, `Åk nivå ${LEVEL_COUNT} igen`);
+  try {
+    await saveProgress(ctx);
+  } catch {
+    ctx.overlayText.textContent = "Kunde inte spara. Försök igen.";
+  }
+}
+
+const KEY_DIRECTIONS = { ArrowLeft: -1, ArrowRight: 1 };
+
+/** The rider follows the mouse or finger across the hill, or the arrow keys while held. */
+function addControls(ctx) {
+  ctx.field.addEventListener("pointermove", (event) => {
+    const box = ctx.field.getBoundingClientRect();
+    if (ctx.running) steer(ctx, ((event.clientX - box.left) / box.width) * 100);
+  });
+  ctx.field.addEventListener("keydown", (event) => {
+    if (!(event.key in KEY_DIRECTIONS)) return;
+    ctx.keyDirection = KEY_DIRECTIONS[event.key];
+    event.preventDefault();
+  });
+  ctx.field.addEventListener("keyup", (event) => {
+    if (KEY_DIRECTIONS[event.key] === ctx.keyDirection) ctx.keyDirection = 0;
+  });
+}
+
+function overlay(ctx) {
+  const allDone = ctx.done === LEVEL_COUNT;
+  ctx.overlay = element("div", "catch-overlay");
+  ctx.overlayText = element("p", "", allDone ? `Du har klarat alla ${LEVEL_COUNT} nivåer!` : levelIntro(ctx));
+  ctx.overlayButton = Object.assign(element("button", "catch-start", allDone ? `Åk nivå ${LEVEL_COUNT} igen` : `Starta nivå ${ctx.level}`), { type: "button" });
+  ctx.overlayButton.addEventListener("click", () => start(ctx));
+  ctx.overlay.append(ctx.overlayText, ctx.overlayButton);
+  return ctx.overlay;
+}
+
+function buildRider(ctx) {
+  ctx.rider = element("div", "sled-rider");
+  ctx.rider.style.top = `${RIDER_Y}%`;
+  ctx.rider.append(picture(ctx.task.rider, "sled-rider-image"), element("div", "sled-pulka"));
+  return ctx.rider;
+}
+
+function buildField(ctx) {
+  ctx.field = element("div", "catch-field sled-field");
+  ctx.field.tabIndex = 0;
+  ctx.field.setAttribute("aria-label", "Styr pulkan förbi hindren och plocka polkagrisar. Styr med musen, fingret eller piltangenterna.");
+  ctx.count = element("span", "", `0 / ${ctx.goal}`);
+  ctx.counter = element("p", "catch-counter");
+  ctx.counter.append(element("span", "sled-candy sled-candy--icon"), ctx.count);
+  ctx.stars = element("div", "catch-stars");
+  ctx.stars.setAttribute("role", "group");
+  renderStars(ctx);
+  ctx.field.append(buildRider(ctx), ctx.counter, ctx.stars, overlay(ctx));
+  steer(ctx, 50);
+  addControls(ctx);
+  return ctx.field;
+}
+
+/**
+ * Builds a sled game task.
+ *
+ * Args:
+ *   options: { task, key, progress, card } with task.rider (a picture), obstacles ({ image, name }
+ *   each, the name read as "Du körde in i <name>") and goal (candies per level).
+ * Returns:
+ *   The elements to append to the card.
+ */
+export function createSledGame({ task, key, progress, card }) {
+  const done = progress.isCompleted(key) ? LEVEL_COUNT : levelsDone(progress.crosswordEntries?.(key), LEVEL_COUNT);
+  const level = Math.min(LEVEL_COUNT, done + 1);
+  const ctx = { task, key, progress, card, goal: task.goal, done, level, things: [], picked: 0, scroll: 0, running: false, keyDirection: 0, riderX: 50 };
+  return [buildField(ctx)];
+}
