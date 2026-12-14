@@ -76,7 +76,8 @@ function exampleTable({ title, headers, rows }) {
 
 function exampleGallery(examples, table) {
   const gallery = Object.assign(document.createElement("div"), { className: "task-examples" });
-  gallery.append(...examples.map(exampleFigure));
+  const heading = Object.assign(document.createElement("h3"), { className: "examples-heading", textContent: "Exempel" });
+  gallery.append(heading, ...examples.map(exampleFigure));
   if (table) gallery.append(exampleTable(table));
   return gallery;
 }
