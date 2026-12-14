@@ -71,21 +71,21 @@ test("a quiz hint is one step that costs one chokladboll and shows the text", ()
   assert.deepEqual(quizHintSteps({ hint: "x" }, "3-kod"), [{ reveals: "text", text: "x", keys: ["3-kod|hint"] }]);
 });
 
-test("hidden masses come first for one chokladboll, then the text for two", () => {
+test("hidden masses come first, then the text, one chokladboll each (#395)", () => {
   assert.deepEqual(quizHintSteps({ hideMass: true, hint: "x" }, "3-kod"), [
     { reveals: "mass", keys: ["3-kod|hint"] },
-    { reveals: "text", text: "x", keys: ["3-kod|hint2-1", "3-kod|hint2-2"] },
+    { reveals: "text", text: "x", keys: ["3-kod|hint2-1"] },
   ]);
   assert.deepEqual(quizHintSteps({ hideMass: true }, "3-kod"), [{ reveals: "mass", keys: ["3-kod|hint"] }]);
   assert.deepEqual(quizHintSteps({}, "3-kod"), []);
 });
 
-test("several hints cost one more chokladboll each", () => {
+test("several hints cost one chokladboll each (#395)", () => {
   const steps = quizHintSteps({ hints: ["Katy Perry", "The One…"] }, "8-piano");
-  assert.deepEqual(steps.map((step) => [step.text, step.keys.length]), [["Katy Perry", 1], ["The One…", 2]]);
+  assert.deepEqual(steps.map((step) => [step.text, step.keys.length]), [["Katy Perry", 1], ["The One…", 1]]);
 });
 
 test("hintCost makes the first hint cost that many chokladbollar", () => {
   assert.deepEqual(quizHintSteps({ hint: "x", hintCost: 2 }, "7-kategori")[0].keys, ["7-kategori|hint", "7-kategori|hint1-2"]);
-  assert.deepEqual(quizHintSteps({ hints: ["x", "y"], hintCost: 3 }, "7-k")[1].keys, ["7-k|hint2-1", "7-k|hint2-2"]);
+  assert.deepEqual(quizHintSteps({ hints: ["x", "y"], hintCost: 3 }, "7-k")[1].keys, ["7-k|hint2-1"]);
 });
