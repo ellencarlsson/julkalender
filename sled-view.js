@@ -5,7 +5,7 @@
  * saved; the last level completes the task.
  */
 import { encodeLevels, levelsDone } from "./lib/catch.js";
-import { CANDY_REACH, LEVEL_COUNT, OBSTACLE_REACH, RIDER_Y, clampRider, levelSettings, pickKind, spawnX, touches } from "./lib/sled.js";
+import { CANDY_REACH, LEVEL_COUNT, OBSTACLE_REACH, RIDER_Y, clampRider, levelSettings, pickKind, slide, spawnX, touches } from "./lib/sled.js";
 
 const KEY_SPEED = 95;
 const SPAWN_Y = -10;
@@ -31,7 +31,8 @@ function place(node, x, y) {
 function thingNode(ctx, kind) {
   if (kind === "candy") return { node: picture(ctx.task.candy, "sled-thing sled-candy") };
   const obstacle = ctx.task.obstacles[Math.floor(Math.random() * ctx.task.obstacles.length)];
-  return { node: picture(obstacle.image, "sled-thing sled-obstacle"), name: obstacle.name };
+  const moving = obstacle.moves ? { direction: Math.random() < 0.5 ? -1 : 1 } : {};
+  return { node: picture(obstacle.image, `sled-thing sled-obstacle${obstacle.moves ? " sled-obstacle--moving" : ""}`), name: obstacle.name, ...moving };
 }
 
 function spawn(ctx) {
@@ -54,11 +55,12 @@ function pickUp(ctx, thing) {
   if (ctx.picked >= ctx.goal) finishLevel(ctx);
 }
 
-/** Moves everything down the screen; candy within reach is picked up and an obstacle within reach is a crash. */
+/** Moves everything down the screen, moving obstacles also sideways; candy within reach is picked up and an obstacle within reach is a crash. */
 function moveThings(ctx, dt) {
-  const speed = levelSettings(ctx.level).speed;
+  const { speed, sideSpeed } = levelSettings(ctx.level);
   for (const thing of [...ctx.things]) {
     thing.y += speed * dt;
+    if (thing.direction) Object.assign(thing, slide(thing.x, thing.direction, sideSpeed, dt));
     place(thing.node, thing.x, thing.y);
     const reach = thing.kind === "candy" ? CANDY_REACH : OBSTACLE_REACH;
     if (touches(ctx.riderX, thing, reach)) {
@@ -261,7 +263,7 @@ function buildField(ctx) {
  *
  * Args:
  *   options: { task, key, progress, card } with task.rider, task.sled and task.candy (pictures), obstacles ({ image, name }
- *   each, the name read as "Du körde in i <name>") and goal (candies per level).
+ *   each, the name read as "Du körde in i <name>", and moves: true for one that slides across the hill) and goal (candies per level).
  * Returns:
  *   The elements to append to the card.
  */

@@ -4854,6 +4854,11 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   filter: drop-shadow(0 3px 3px rgba(40, 60, 90, 0.25));
 }
 
+.sled-obstacle--moving {
+  width: 14%;
+  border-radius: 50%;
+}
+
 .sled-candy {
   width: 11%;
   height: auto;
@@ -4896,4 +4901,14 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   to {
     transform: translate(-50%, -50%) rotate(200deg) scale(0.85);
   }
+}
+
+/* Things on the hill are added after the start screen, so it and the score sit above them explicitly. */
+.sled-field .catch-overlay {
+  z-index: 2;
+}
+
+.sled-field .catch-stars,
+.sled-field .catch-counter {
+  z-index: 3;
 }

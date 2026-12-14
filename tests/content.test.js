@@ -229,6 +229,8 @@ test("a sled game needs rider, sled and candy pictures, named obstacles and a ca
   assert.match(validateDoor(sled({ candy: undefined })).join(), /candy must be/);
   assert.match(validateDoor(sled({ obstacles: [{ image: "images/door-18/julgran.webp" }] })).join(), /obstacles/);
   assert.match(validateDoor(sled({ goal: 0 })).join(), /goal/);
+  assert.deepEqual(validateDoor(sled({ obstacles: [{ image: "images/door-18/findus.webp", name: "Findus", moves: true }] })), []);
+  assert.match(validateDoor(sled({ obstacles: [{ image: "images/door-18/findus.webp", name: "Findus", moves: "ja" }] })).join(), /obstacles/);
 });
 
 test("a picture quiz may leave out the question text (#377)", () => {
