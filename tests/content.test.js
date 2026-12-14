@@ -221,6 +221,11 @@ test("a tile quiz may leave out the question text, a plain quiz may not", () => 
   assert.match(validateDoor(quizDoor({ question: undefined })).join(), /question must be/);
 });
 
+test("a picture quiz may leave out the question text (#377)", () => {
+  assert.deepEqual(validateDoor(quizDoor({ question: undefined, image: "images/door-18/hexan.svg" })), []);
+  assert.match(validateDoor(quizDoor({ question: "", image: "images/door-18/hexan.svg" })).join(), /question must be/);
+});
+
 test("a tile quiz may reveal a picture when solved", () => {
   assert.deepEqual(validateDoor(quizDoor({ tiles: [6], solvedImage: "images/door-2/chokladboll.webp", solvedAlt: "En chokladboll" })), []);
   assert.match(validateDoor(quizDoor({ tiles: [6], solvedImage: "https://x/y.png" })).join(), /solvedImage must be/);
