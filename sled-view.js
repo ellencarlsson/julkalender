@@ -1,6 +1,6 @@
 /**
  * Sled game: the rider sleds up the screen while the snowy hill scrolls down past it. The player steers left and right
- * past obstacles and picks up candy. Three levels, each faster than the last: picking up the goal
+ * past obstacles and picks up candy. Four levels, from very easy to very hard: picking up the goal
  * number of candies finishes a level, but hitting an obstacle restarts it. The finished levels are
  * saved; the last level completes the task.
  */
