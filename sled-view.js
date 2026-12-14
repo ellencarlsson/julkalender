@@ -1,5 +1,5 @@
 /**
- * Sled game: the rider sleds down a snowy hill that scrolls upward. The player steers left and right
+ * Sled game: the rider sleds up the screen while the snowy hill scrolls down past it. The player steers left and right
  * past obstacles and picks up candy. Three levels, each faster than the last: picking up the goal
  * number of candies finishes a level, but hitting an obstacle restarts it. The finished levels are
  * saved; the last level completes the task.
@@ -8,8 +8,8 @@ import { encodeLevels, levelsDone } from "./lib/catch.js";
 import { CANDY_REACH, LEVEL_COUNT, OBSTACLE_REACH, RIDER_Y, clampRider, levelSettings, pickKind, spawnX, touches } from "./lib/sled.js";
 
 const KEY_SPEED = 95;
-const SPAWN_Y = 110;
-const GONE_Y = -12;
+const SPAWN_Y = -10;
+const GONE_Y = 112;
 const CRASH_PAUSE_MS = 450;
 // The sled's runners, in percent of the field width either side of the rider's middle.
 const RUNNER_GAP = 7;
@@ -54,22 +54,22 @@ function pickUp(ctx, thing) {
   if (ctx.picked >= ctx.goal) finishLevel(ctx);
 }
 
-/** Moves everything up the hill; candy within reach is picked up and an obstacle within reach is a crash. */
+/** Moves everything down the screen; candy within reach is picked up and an obstacle within reach is a crash. */
 function moveThings(ctx, dt) {
   const speed = levelSettings(ctx.level).speed;
   for (const thing of [...ctx.things]) {
-    thing.y -= speed * dt;
+    thing.y += speed * dt;
     place(thing.node, thing.x, thing.y);
     const reach = thing.kind === "candy" ? CANDY_REACH : OBSTACLE_REACH;
     if (touches(ctx.riderX, thing, reach)) {
       if (thing.kind === "obstacle") return crash(ctx, thing);
       pickUp(ctx, thing);
       if (!ctx.running) return;
-    } else if (thing.y < GONE_Y) removeThing(ctx, thing);
+    } else if (thing.y > GONE_Y) removeThing(ctx, thing);
   }
 }
 
-/** Pressed snow where the sled has been: a soft band with two runner lines, sliding up with the hill. */
+/** Pressed snow where the sled has been: a soft band with two runner lines, sliding down with the hill. */
 function drawTrail(ctx) {
   const canvas = ctx.trail;
   const [width, height] = [canvas.clientWidth, canvas.clientHeight];
@@ -90,17 +90,17 @@ function drawTrail(ctx) {
 /** The last point follows the sled; a new one is left behind only every TRAIL_STEP, which keeps the curve smooth. */
 function moveTrail(ctx, dt) {
   const speed = levelSettings(ctx.level).speed;
-  const points = ctx.trailPoints.filter((point) => (point.y -= speed * dt) > GONE_Y);
-  const settled = points.length > 1 && RIDER_Y - points.at(-2).y < TRAIL_STEP;
+  const points = ctx.trailPoints.filter((point) => (point.y += speed * dt) < GONE_Y);
+  const settled = points.length > 1 && points.at(-2).y - RIDER_Y < TRAIL_STEP;
   if (settled) points.pop();
   ctx.trailPoints = [...points, { x: ctx.riderX, y: RIDER_Y }];
   drawTrail(ctx);
 }
 
-/** The snow pattern scrolls with the things on the hill, so the whole slope seems to slide past. */
+/** The snow pattern scrolls down with the things on the hill, so the whole slope seems to slide past. */
 function scrollSnow(ctx, dt) {
   ctx.scroll += levelSettings(ctx.level).speed * dt;
-  ctx.field.style.setProperty("--snow-offset", `${(-ctx.scroll / 100) * ctx.field.clientHeight}px`);
+  ctx.field.style.setProperty("--snow-offset", `${(ctx.scroll / 100) * ctx.field.clientHeight}px`);
 }
 
 function tick(ctx, now) {
