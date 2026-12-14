@@ -4821,9 +4821,11 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   text-align: center;
 }
 
-/* Sled game: a snowy hill scrolls up past the rider; the snow flecks move with --snow-offset. */
+/* Sled game: a snowy hill scrolls past the rider; the snow flecks move with --snow-offset. */
+/* Taller than the catch game's field: it may use most of the screen height. */
 .sled-field {
   --snow-offset: 0px;
+  width: min(100%, 34rem, calc(84vh * 2 / 3));
   background-color: #f6f9fd;
   background-image:
     radial-gradient(circle at 20% 30%, rgba(150, 175, 205, 0.5) 0 1.5px, transparent 2.5px),
@@ -4911,4 +4913,12 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 .sled-field .catch-stars,
 .sled-field .catch-counter {
   z-index: 3;
+}
+
+/* On a phone the hill reaches out over the card's padding, to the card's edges. */
+@media (max-width: 36rem) {
+  .sled-field {
+    width: min(calc(100% + 2rem), calc(84vh * 2 / 3));
+    margin-inline: -1rem;
+  }
 }

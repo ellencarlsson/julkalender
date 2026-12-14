@@ -26,8 +26,8 @@ test("a thing touches the rider only when it is close, and candy reaches further
   assert.ok(!touches(50, { x: 50, y: RIDER_Y + 10 }, OBSTACLE_REACH));
 });
 
-test("a level game with fewer levels caps its saved levels at its own count", () => {
-  assert.equal(levelsDone(["4"], LEVEL_COUNT), LEVEL_COUNT);
+test("a level game caps its saved levels at its own count", () => {
+  assert.equal(levelsDone(["9"], LEVEL_COUNT), LEVEL_COUNT);
   assert.equal(levelsDone(["2"], LEVEL_COUNT), 2);
 });
 
