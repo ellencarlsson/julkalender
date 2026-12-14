@@ -29,7 +29,7 @@ function place(node, x, y) {
 }
 
 function thingNode(ctx, kind) {
-  if (kind === "candy") return { node: element("div", "sled-thing sled-candy") };
+  if (kind === "candy") return { node: picture(ctx.task.candy, "sled-thing sled-candy") };
   const obstacle = ctx.task.obstacles[Math.floor(Math.random() * ctx.task.obstacles.length)];
   return { node: picture(obstacle.image, "sled-thing sled-obstacle"), name: obstacle.name };
 }
@@ -245,7 +245,7 @@ function buildField(ctx) {
   ctx.field.setAttribute("aria-label", "Styr pulkan förbi hindren och plocka polkagrisar. Styr med musen, fingret eller piltangenterna.");
   ctx.count = element("span", "", `0 / ${ctx.goal}`);
   ctx.counter = element("p", "catch-counter");
-  ctx.counter.append(element("span", "sled-candy sled-candy--icon"), ctx.count);
+  ctx.counter.append(picture(ctx.task.candy, "catch-counter-icon"), ctx.count);
   ctx.stars = element("div", "catch-stars");
   ctx.stars.setAttribute("role", "group");
   renderStars(ctx);
@@ -260,7 +260,7 @@ function buildField(ctx) {
  * Builds a sled game task.
  *
  * Args:
- *   options: { task, key, progress, card } with task.rider and task.sled (pictures), obstacles ({ image, name }
+ *   options: { task, key, progress, card } with task.rider, task.sled and task.candy (pictures), obstacles ({ image, name }
  *   each, the name read as "Du körde in i <name>") and goal (candies per level).
  * Returns:
  *   The elements to append to the card.

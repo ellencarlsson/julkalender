@@ -261,7 +261,7 @@ const isObstacle = (value) => IMAGE_PATH.test(value?.image ?? "") && isNonEmptyS
 
 /** rider is the picture sitting in the sled picture; each obstacle's name finishes "Du körde in i ..." when the rider hits it. */
 function validateSled(task) {
-  const errors = ["rider", "sled"].filter((field) => !IMAGE_PATH.test(task[field] ?? "")).map((field) => `${field} must be a path like images/name.webp`);
+  const errors = ["rider", "sled", "candy"].filter((field) => !IMAGE_PATH.test(task[field] ?? "")).map((field) => `${field} must be a path like images/name.webp`);
   if (!(Array.isArray(task.obstacles) && task.obstacles.length > 0 && task.obstacles.every(isObstacle))) {
     errors.push('obstacles must be a non-empty list of { "image": "images/...", "name": "..." }');
   }
