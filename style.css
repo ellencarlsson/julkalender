@@ -4834,6 +4834,14 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   background-position: 0 var(--snow-offset), 0 var(--snow-offset), 0 var(--snow-offset), 0 0;
 }
 
+.sled-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 .sled-thing {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -4862,7 +4870,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 
 .sled-rider {
   position: absolute;
-  width: 22%;
+  width: 26%;
   transform: translate(-50%, -50%) rotate(var(--lean, 0deg));
   transition: transform 0.12s ease-out;
   pointer-events: none;
@@ -4872,32 +4880,20 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   position: relative;
   z-index: 1;
   display: block;
-  width: 86%;
+  width: 64%;
   height: auto;
   margin: 0 auto;
 }
 
-/* The red sled sits in front of the rider's lower half, so the rider seems to sit in it. */
+/* The sled sits in front of the rider's lower half, so the rider seems to sit in it. */
 .sled-pulka {
   position: relative;
   z-index: 2;
-  aspect-ratio: 5 / 1.2;
-  margin-top: -26%;
-  border-top: 3px solid #7d1a1f;
-  border-radius: 12% 12% 45% 45% / 30% 30% 100% 100%;
-  background: linear-gradient(#d8403f, #a5232a);
-  box-shadow: 0 4px 5px rgba(40, 60, 90, 0.35);
-}
-
-.sled-pulka::after {
-  content: "";
-  position: absolute;
-  right: 6%;
-  bottom: -5px;
-  left: 6%;
-  height: 3px;
-  border-radius: 2px;
-  background: #5b4a3c;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: -22%;
+  filter: drop-shadow(0 4px 4px rgba(40, 60, 90, 0.35));
 }
 
 .sled-rider--crashed {

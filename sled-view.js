@@ -7,10 +7,13 @@
 import { encodeLevels, levelsDone } from "./lib/catch.js";
 import { CANDY_REACH, LEVEL_COUNT, OBSTACLE_REACH, RIDER_Y, clampRider, levelSettings, pickKind, spawnX, touches } from "./lib/sled.js";
 
-const KEY_SPEED = 70;
+const KEY_SPEED = 95;
 const SPAWN_Y = 110;
 const GONE_Y = -12;
 const CRASH_PAUSE_MS = 450;
+// The sled's runners, in percent of the field width either side of the rider's middle.
+const RUNNER_GAP = 7;
+const TRAIL_STEP = 2.5;
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
 
@@ -66,6 +69,34 @@ function moveThings(ctx, dt) {
   }
 }
 
+/** Pressed snow where the sled has been: a soft band with two runner lines, sliding up with the hill. */
+function drawTrail(ctx) {
+  const canvas = ctx.trail;
+  const [width, height] = [canvas.clientWidth, canvas.clientHeight];
+  if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+  const pen = canvas.getContext("2d");
+  pen.clearRect(0, 0, width, height);
+  Object.assign(pen, { lineCap: "round", lineJoin: "round" });
+  const line = (offset, style, lineWidth) => {
+    Object.assign(pen, { strokeStyle: style, lineWidth });
+    pen.beginPath();
+    ctx.trailPoints.forEach((point, index) => pen[index ? "lineTo" : "moveTo"](((point.x + offset) / 100) * width, (point.y / 100) * height));
+    pen.stroke();
+  };
+  line(0, "rgba(196, 212, 232, 0.45)", width * 0.17);
+  for (const offset of [-RUNNER_GAP, RUNNER_GAP]) line(offset, "rgba(150, 172, 200, 0.55)", width * 0.016);
+}
+
+/** The last point follows the sled; a new one is left behind only every TRAIL_STEP, which keeps the curve smooth. */
+function moveTrail(ctx, dt) {
+  const speed = levelSettings(ctx.level).speed;
+  const points = ctx.trailPoints.filter((point) => (point.y -= speed * dt) > GONE_Y);
+  const settled = points.length > 1 && RIDER_Y - points.at(-2).y < TRAIL_STEP;
+  if (settled) points.pop();
+  ctx.trailPoints = [...points, { x: ctx.riderX, y: RIDER_Y }];
+  drawTrail(ctx);
+}
+
 /** The snow pattern scrolls with the things on the hill, so the whole slope seems to slide past. */
 function scrollSnow(ctx, dt) {
   ctx.scroll += levelSettings(ctx.level).speed * dt;
@@ -83,6 +114,7 @@ function tick(ctx, now) {
     ctx.untilSpawn = levelSettings(ctx.level).spawn;
   }
   scrollSnow(ctx, dt);
+  moveTrail(ctx, dt);
   moveThings(ctx, dt);
   if (ctx.running) requestAnimationFrame((time) => tick(ctx, time));
 }
@@ -103,6 +135,7 @@ function clearThings(ctx) {
 
 function start(ctx) {
   clearThings(ctx);
+  ctx.trailPoints = [];
   ctx.rider.classList.remove("sled-rider--crashed");
   Object.assign(ctx, { picked: 0, running: true, untilSpawn: 0.6, last: performance.now() });
   ctx.count.textContent = `0 / ${ctx.goal}`;
@@ -202,7 +235,7 @@ function overlay(ctx) {
 function buildRider(ctx) {
   ctx.rider = element("div", "sled-rider");
   ctx.rider.style.top = `${RIDER_Y}%`;
-  ctx.rider.append(picture(ctx.task.rider, "sled-rider-image"), element("div", "sled-pulka"));
+  ctx.rider.append(picture(ctx.task.rider, "sled-rider-image"), picture(ctx.task.sled, "sled-pulka"));
   return ctx.rider;
 }
 
@@ -216,7 +249,8 @@ function buildField(ctx) {
   ctx.stars = element("div", "catch-stars");
   ctx.stars.setAttribute("role", "group");
   renderStars(ctx);
-  ctx.field.append(buildRider(ctx), ctx.counter, ctx.stars, overlay(ctx));
+  ctx.trail = element("canvas", "sled-trail");
+  ctx.field.append(ctx.trail, buildRider(ctx), ctx.counter, ctx.stars, overlay(ctx));
   steer(ctx, 50);
   addControls(ctx);
   return ctx.field;
@@ -226,7 +260,7 @@ function buildField(ctx) {
  * Builds a sled game task.
  *
  * Args:
- *   options: { task, key, progress, card } with task.rider (a picture), obstacles ({ image, name }
+ *   options: { task, key, progress, card } with task.rider and task.sled (pictures), obstacles ({ image, name }
  *   each, the name read as "Du körde in i <name>") and goal (candies per level).
  * Returns:
  *   The elements to append to the card.
@@ -234,6 +268,6 @@ function buildField(ctx) {
 export function createSledGame({ task, key, progress, card }) {
   const done = progress.isCompleted(key) ? LEVEL_COUNT : levelsDone(progress.crosswordEntries?.(key), LEVEL_COUNT);
   const level = Math.min(LEVEL_COUNT, done + 1);
-  const ctx = { task, key, progress, card, goal: task.goal, done, level, things: [], picked: 0, scroll: 0, running: false, keyDirection: 0, riderX: 50 };
+  const ctx = { task, key, progress, card, goal: task.goal, done, level, things: [], trailPoints: [], picked: 0, scroll: 0, running: false, keyDirection: 0, riderX: 50 };
   return [buildField(ctx)];
 }
