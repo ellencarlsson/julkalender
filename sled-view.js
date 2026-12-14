@@ -7,7 +7,7 @@
 import { encodeLevels, levelsDone } from "./lib/catch.js";
 import { CANDY_REACH, LEVEL_COUNT, OBSTACLE_REACH, RIDER_Y, clampRider, levelSettings, pickKind, slide, spawnX, touches } from "./lib/sled.js";
 
-const KEY_SPEED = 95;
+const KEY_SPEED = 130;
 const SPAWN_Y = -10;
 const GONE_Y = 112;
 const CRASH_PAUSE_MS = 450;
@@ -55,12 +55,18 @@ function pickUp(ctx, thing) {
   if (ctx.picked >= ctx.goal) finishLevel(ctx);
 }
 
+/** A sliding obstacle faces the way it is going. */
+function slideThing(thing, sideSpeed, dt) {
+  Object.assign(thing, slide(thing.x, thing.direction, sideSpeed, dt));
+  thing.node.style.setProperty("--face", thing.direction);
+}
+
 /** Moves everything down the screen, moving obstacles also sideways; candy within reach is picked up and an obstacle within reach is a crash. */
 function moveThings(ctx, dt) {
   const { speed, sideSpeed } = levelSettings(ctx.level);
   for (const thing of [...ctx.things]) {
     thing.y += speed * dt;
-    if (thing.direction) Object.assign(thing, slide(thing.x, thing.direction, sideSpeed, dt));
+    if (thing.direction) slideThing(thing, sideSpeed, dt);
     place(thing.node, thing.x, thing.y);
     const reach = thing.kind === "candy" ? CANDY_REACH : OBSTACLE_REACH;
     if (touches(ctx.riderX, thing, reach)) {
