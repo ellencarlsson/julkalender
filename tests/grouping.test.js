@@ -1,7 +1,7 @@
 /** Tests for the grouping task: checking a selection, saving found groups and shuffling. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkSelection, decodeFound, encodeFound, hintBox, itemId, shuffledItems } from "../lib/grouping.js";
+import { categoryOf, checkSelection, decodeFound, encodeFound, itemId, shuffledItems } from "../lib/grouping.js";
 
 const groups = [
   { name: "Frukt", items: [{ text: "äpple" }, { text: "päron" }, { text: "kiwi" }] },
@@ -40,18 +40,8 @@ test("found groups round-trip through the saved row and ignore unknown numbers",
   assert.deepEqual(decodeFound(null, 2), []);
 });
 
-test("a hinted item goes to the box already holding hinted items of its group", () => {
-  const boxes = [{ found: null, items: ["0-0", "0-1"] }, { found: null, items: ["0-2"] }];
-  assert.equal(hintBox(boxes, new Set(["0-2"]), 0), 1);
-});
-
-test("a hinted item goes to the free open box holding most of its group", () => {
-  const boxes = [{ found: 1, items: ["1-0", "1-1", "1-2"] }, { found: null, items: ["0-1"] }, { found: null, items: [] }];
-  assert.equal(hintBox(boxes, new Set(), 0), 1);
-  assert.equal(hintBox(boxes, new Set(), 1), 1);
-});
-
-test("a hinted item never joins a box claimed by another group's hint", () => {
-  const boxes = [{ found: null, items: ["1-0", "0-0", "0-1"] }, { found: null, items: [] }];
-  assert.equal(hintBox(boxes, new Set(["1-0"]), 0), 1);
+test("a chokladboll hint names the category of the chosen item (#396)", () => {
+  const groups = [{ name: "Tröga karaktärer", items: [] }, { name: "Imposters", items: [] }];
+  assert.equal(categoryOf(groups, "1-2"), "Imposters");
+  assert.equal(categoryOf(groups, "0-0"), "Tröga karaktärer");
 });

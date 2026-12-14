@@ -4,12 +4,12 @@
  * reveal their category, wrong ones keep their items so they can be moved.
  */
 import { enableDrag, isStrayClick } from "./drag.js";
-import { checkSelection, decodeFound, encodeFound, groupOf, hintBox, itemId, shuffledItems } from "./lib/grouping.js";
+import { categoryOf, checkSelection, decodeFound, encodeFound, itemId, shuffledItems } from "./lib/grouping.js";
 import { createMatchingHint } from "./matching-hint.js";
 import { paragraph } from "./task-ui.js";
 
 const POOL = "pool";
-const CHOOSE_TEXT = "Tryck först på en sak och sedan på chokladbollen, så hamnar den i rätt säck.";
+const CHOOSE_TEXT = "Tryck först på en sak och sedan på chokladbollen, så får du veta vilken kategori den hör till.";
 const itemHintKey = (taskKey, id) => `${taskKey}|item|${id}`;
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
 
@@ -20,12 +20,15 @@ function itemFace(item) {
   return item.text ? [picture, element("span", "grp-text", item.text)] : [picture];
 }
 
+/** The category bought with a chokladboll, written on the item until its box is found. */
+const categoryLabel = (ctx, item) => element("span", "grp-category", categoryOf(ctx.task.groups, item.id));
+
 function itemButton(ctx, item, inFoundBox) {
-  const locked = inFoundBox || ctx.hinted.has(item.id);
-  const button = Object.assign(element("button", `grp-item${item.tall ? " grp-item--tall" : ""}`), { type: "button", disabled: locked });
+  const button = Object.assign(element("button", `grp-item${item.tall ? " grp-item--tall" : ""}`), { type: "button", disabled: inFoundBox });
   button.classList.toggle("grp-item--selected", item.id === ctx.selected);
   button.append(...itemFace(item));
-  if (locked) return button;
+  if (inFoundBox) return button;
+  if (ctx.named.has(item.id)) button.append(categoryLabel(ctx, item));
   enableDrag(button, {
     targetSelector: ".grp-box, .grp-pool",
     onDrop: (target) => moveItem(ctx, item.id, target.dataset.box ?? POOL),
@@ -42,7 +45,7 @@ function select(ctx, id) {
 /** Moves an item into an open box or back to the pool; any earlier verdicts are cleared. */
 function moveItem(ctx, id, destination) {
   const box = ctx.boxes[destination];
-  if (box?.found != null || ctx.hinted.has(id)) return;
+  if (box?.found != null) return;
   ctx.boxes.forEach((other) => {
     other.items = other.items.filter((item) => item !== id);
     other.verdict = "";
@@ -53,29 +56,18 @@ function moveItem(ctx, id, destination) {
   render(ctx);
 }
 
-/** A hinted item is locked in the box its group is gathered in (see hintBox). */
-function placeHinted(ctx, id) {
-  ctx.boxes.forEach((box) => {
-    box.items = box.items.filter((item) => item !== id);
-    box.verdict = "";
-  });
-  ctx.boxes[hintBox(ctx.boxes, ctx.hinted, groupOf(id))].items.push(id);
-  ctx.hinted.add(id);
-}
-
-function revealItem(ctx, id) {
-  placeHinted(ctx, id);
+function revealCategory(ctx, id) {
+  ctx.named.add(id);
   ctx.selected = null;
-  ctx.status.textContent = "";
   render(ctx);
 }
 
-/** The chokladboll button, after the items hinted on earlier visits are put back in their boxes. */
+/** The chokladboll button; categories bought on earlier visits are shown again. An item already named costs nothing more. */
 function itemHint(ctx) {
-  const open = ctx.items.filter((item) => !ctx.found.includes(item.group));
-  open.filter((item) => ctx.progress.isWordRevealed?.(itemHintKey(ctx.key, item.id))).forEach((item) => placeHinted(ctx, item.id));
-  const onReveal = (id) => revealItem(ctx, id);
-  return createMatchingHint({ key: ctx.key, progress: ctx.progress, selectedPair: () => ctx.selected, onReveal, chooseText: CHOOSE_TEXT, hintKey: itemHintKey });
+  ctx.items.filter((item) => ctx.progress.isWordRevealed?.(itemHintKey(ctx.key, item.id))).forEach((item) => ctx.named.add(item.id));
+  const selectedPair = () => (ctx.named.has(ctx.selected) ? null : ctx.selected);
+  const onReveal = (id) => revealCategory(ctx, id);
+  return createMatchingHint({ key: ctx.key, progress: ctx.progress, selectedPair, onReveal, chooseText: CHOOSE_TEXT, hintKey: itemHintKey });
 }
 
 /** Tapping a box or the pool (not an item in it) puts the tapped item there. */
@@ -161,14 +153,14 @@ function startBoxes(ctx) {
  *
  * Args:
  *   options: { task, key, progress, card } with task.groups as [{ name, items: [{ text } | { image, alt, text?, tall? }] }]
- *   and task.itemHint turning on the chokladboll that puts a chosen item in its right box.
+ *   and task.itemHint turning on the chokladboll that shows a chosen item's category.
  * Returns:
  *   The elements to append to the card.
  */
 export function createGrouping({ task, key, progress, card }) {
   const all = task.groups.map((_, index) => index);
   const found = progress.isCompleted(key) ? all : decodeFound(progress.crosswordEntries?.(key), task.groups.length);
-  const ctx = { task, key, progress, card, found, items: shuffledItems(task.groups), selected: null, hinted: new Set() };
+  const ctx = { task, key, progress, card, found, items: shuffledItems(task.groups), selected: null, named: new Set() };
   ctx.boxes = startBoxes(ctx);
   ctx.hint = task.itemHint ? itemHint(ctx) : null;
   ctx.pool = element("div", "grp-pool");
