@@ -221,16 +221,20 @@ test("a tile quiz may leave out the question text, a plain quiz may not", () => 
   assert.match(validateDoor(quizDoor({ question: undefined })).join(), /question must be/);
 });
 
-test("a sled game needs rider, sled and candy pictures, named obstacles and a candy goal (#378, #379, #380)", () => {
-  const sled = (overrides = {}) => ({ door: 19, tasks: [{ id: "s", type: "sled", rider: "images/door-19/enhorning.webp", sled: "images/door-19/pulka.webp", candy: "images/door-19/polkagris.webp", obstacles: [{ image: "images/door-18/julgran.webp", name: "en gran" }], goal: 10, ...overrides }] });
+test("a sled game needs rider and sled pictures, named obstacles, candies and an exact goal per level (#378, #385)", () => {
+  const candies = [{ id: "polkagris", image: "images/door-19/polkagris.webp", one: "en polkagris", many: "polkagrisar" }];
+  const goals = [{ polkagris: 15 }, { polkagris: 15 }, { polkagris: 10 }, { polkagris: 8 }];
+  const sled = (overrides = {}) => ({ door: 19, tasks: [{ id: "s", type: "sled", rider: "images/door-19/enhorning.webp", sled: "images/door-19/pulka.webp", obstacles: [{ image: "images/door-18/julgran.webp", name: "en gran" }], candies, goals, ...overrides }] });
   assert.deepEqual(validateDoor(sled()), []);
   assert.match(validateDoor(sled({ rider: "enhorning.webp" })).join(), /rider/);
   assert.match(validateDoor(sled({ sled: undefined })).join(), /sled must be/);
-  assert.match(validateDoor(sled({ candy: undefined })).join(), /candy must be/);
   assert.match(validateDoor(sled({ obstacles: [{ image: "images/door-18/julgran.webp" }] })).join(), /obstacles/);
-  assert.match(validateDoor(sled({ goal: 0 })).join(), /goal/);
   assert.deepEqual(validateDoor(sled({ obstacles: [{ image: "images/door-18/findus.webp", name: "Findus", moves: true }] })), []);
   assert.match(validateDoor(sled({ obstacles: [{ image: "images/door-18/findus.webp", name: "Findus", moves: "ja" }] })).join(), /obstacles/);
+  assert.match(validateDoor(sled({ candies: [{ id: "polkagris", image: "images/door-19/polkagris.webp" }] })).join(), /candies/);
+  assert.match(validateDoor(sled({ goals: goals.slice(1) })).join(), /goals/);
+  assert.match(validateDoor(sled({ goals: [...goals.slice(1), { kanelbulle: 2 }] })).join(), /goals/);
+  assert.match(validateDoor(sled({ goals: [...goals.slice(1), { polkagris: 0 }] })).join(), /goals/);
 });
 
 test("a picture quiz may leave out the question text (#377)", () => {

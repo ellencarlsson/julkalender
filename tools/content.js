@@ -4,6 +4,7 @@ import { CLUES, CODE_LENGTH, EXTRA_CODE_LENGTH, isCodePosition, isDigit, isPrize
 import { isValidSolution, parseGrid } from "../lib/sudoku.js";
 import { MAX_SONG_KEYS, isChord, isPianoNote, melodyNotes } from "../lib/piano.js";
 import { findWord, gridLetters } from "../lib/wordsearch.js";
+import { LEVEL_COUNT as SLED_LEVEL_COUNT } from "../lib/sled.js";
 
 const BLOCK = "#";
 const SPACE = " ";
@@ -259,13 +260,28 @@ function validateCatch(task) {
 
 const isObstacle = (value) => IMAGE_PATH.test(value?.image ?? "") && isNonEmptyString(value?.name) && [undefined, true, false].includes(value?.moves);
 
+const isCandy = (value) => isNonEmptyString(value?.id) && IMAGE_PATH.test(value?.image ?? "") && isNonEmptyString(value?.one) && isNonEmptyString(value?.many);
+
+/** One goal per level: a non-empty map from a known candy id to the exact number to pick up. */
+function sledGoalErrors(task) {
+  const ids = (Array.isArray(task.candies) ? task.candies : []).map((candy) => candy?.id);
+  if (!(Array.isArray(task.candies) && task.candies.length > 0 && task.candies.every(isCandy) && new Set(ids).size === ids.length)) {
+    return ['candies must be a non-empty list of { "id", "image", "one", "many" } with different ids'];
+  }
+  const isGoal = (goal) => isPlainObject(goal) && Object.keys(goal).length > 0
+    && Object.entries(goal).every(([id, count]) => ids.includes(id) && Number.isInteger(count) && count > 0);
+  return Array.isArray(task.goals) && task.goals.length === SLED_LEVEL_COUNT && task.goals.every(isGoal)
+    ? []
+    : [`goals must be ${SLED_LEVEL_COUNT} maps from a candy id to a positive whole number, one per level`];
+}
+
 /** rider is the picture sitting in the sled picture; each obstacle's name finishes "Du körde in i ..." when the rider hits it. */
 function validateSled(task) {
-  const errors = ["rider", "sled", "candy"].filter((field) => !IMAGE_PATH.test(task[field] ?? "")).map((field) => `${field} must be a path like images/name.webp`);
+  const errors = ["rider", "sled"].filter((field) => !IMAGE_PATH.test(task[field] ?? "")).map((field) => `${field} must be a path like images/name.webp`);
   if (!(Array.isArray(task.obstacles) && task.obstacles.length > 0 && task.obstacles.every(isObstacle))) {
     errors.push('obstacles must be a non-empty list of { "image": "images/...", "name": "...", optionally "moves": true }');
   }
-  if (!(Number.isInteger(task.goal) && task.goal > 0)) errors.push("goal must be a positive whole number");
+  errors.push(...sledGoalErrors(task));
   if (task.prompt !== undefined && !isNonEmptyString(task.prompt)) errors.push("prompt must be a non-empty string");
   return errors;
 }
