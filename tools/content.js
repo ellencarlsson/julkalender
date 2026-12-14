@@ -302,6 +302,7 @@ function groupItemErrors(item, where) {
   if (!isPlainObject(item)) return [`${where} must be an object`];
   const hasImage = item.image !== undefined;
   if (hasImage && !IMAGE_PATH.test(item.image)) return [`${where}.image must be a path like images/name.webp`];
+  if (item.tall !== undefined && !(hasImage && typeof item.tall === "boolean")) return [`${where}.tall must be true or false on a picture`];
   return hasImage || isNonEmptyString(item.text) ? [] : [`${where} must have text or an image`];
 }
 

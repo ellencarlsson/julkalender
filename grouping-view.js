@@ -22,7 +22,7 @@ function itemFace(item) {
 
 function itemButton(ctx, item, inFoundBox) {
   const locked = inFoundBox || ctx.hinted.has(item.id);
-  const button = Object.assign(element("button", "grp-item"), { type: "button", disabled: locked });
+  const button = Object.assign(element("button", `grp-item${item.tall ? " grp-item--tall" : ""}`), { type: "button", disabled: locked });
   button.classList.toggle("grp-item--selected", item.id === ctx.selected);
   button.append(...itemFace(item));
   if (locked) return button;
@@ -160,7 +160,7 @@ function startBoxes(ctx) {
  * Builds a grouping task.
  *
  * Args:
- *   options: { task, key, progress, card } with task.groups as [{ name, items: [{ text } | { image, alt, text? }] }]
+ *   options: { task, key, progress, card } with task.groups as [{ name, items: [{ text } | { image, alt, text?, tall? }] }]
  *   and task.itemHint turning on the chokladboll that puts a chosen item in its right box.
  * Returns:
  *   The elements to append to the card.

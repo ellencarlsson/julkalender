@@ -3731,6 +3731,21 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   pointer-events: none;
 }
 
+/* A tall picture (item "tall": true) is twice as high, so small details in it can be read (#394). */
+.grp-item--tall .grp-image {
+  height: 17rem;
+}
+
+@media (min-width: 64rem) {
+  .grp-pool .grp-item--tall .grp-image {
+    height: 18rem;
+  }
+
+  .grp-box .grp-item--tall .grp-image {
+    height: 8rem;
+  }
+}
+
 .grp-controls:not([hidden]) {
   display: flex;
   justify-content: center;
