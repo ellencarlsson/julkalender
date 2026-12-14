@@ -83,8 +83,8 @@ function quizExtraErrors(task) {
 
 function validateQuiz(task) {
   const errors = [];
-  // A tile sum is the question itself, so the question text may be left out then.
-  if (!isNonEmptyString(task.question) && !(task.tiles && task.question === undefined)) {
+  // A tile sum or a picture is the question itself, so the question text may be left out then.
+  if (!isNonEmptyString(task.question) && !((task.tiles || task.image) && task.question === undefined)) {
     errors.push("question must be a non-empty string");
   }
   if (!isNonEmptyStringList(task.answers)) errors.push("answers must be a non-empty list of strings");
