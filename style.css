@@ -4923,6 +4923,11 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   }
 }
 
+/* The counter may need the whole top row for three candy kinds, so the level stars go below it. */
+.sled-field .catch-stars {
+  top: 3rem;
+}
+
 /* One chip per candy kind on the level, side by side in the counter. */
 .sled-counter {
   gap: 0.6rem;
