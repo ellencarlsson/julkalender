@@ -2114,9 +2114,16 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
     height: 6rem;
   }
 
-  .examples-layout .examples-table {
+  .examples-layout .examples-table,
+  .examples-layout .examples-heading {
     grid-column: 1 / -1;
   }
+}
+
+.examples-heading {
+  flex-basis: 100%;
+  margin-top: 0;
+  text-align: center;
 }
 
 /* Reference table under the examples, handwritten in ink on the parchment. */
@@ -2129,6 +2136,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   text-align: left;
 }
 
+.examples-heading,
 .examples-table caption {
   margin-bottom: 0.25rem;
   font-family: "Dancing Script", var(--hand-font), cursive;
