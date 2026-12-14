@@ -4854,18 +4854,10 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   filter: drop-shadow(0 3px 3px rgba(40, 60, 90, 0.25));
 }
 
-/* A polkagris seen from above: red and white swirl. */
 .sled-candy {
-  width: 8%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: repeating-conic-gradient(#c8283a 0 30deg, #fff 30deg 60deg);
-  box-shadow: 0 0 0 2px #fff, 0 2px 4px rgba(40, 60, 90, 0.35);
-}
-
-.sled-candy--icon {
-  display: inline-block;
-  width: 1.3rem;
+  width: 11%;
+  height: auto;
+  filter: drop-shadow(0 2px 3px rgba(40, 60, 90, 0.35));
 }
 
 .sled-rider {
@@ -4878,17 +4870,17 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 
 .sled-rider-image {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: block;
   width: 64%;
   height: auto;
   margin: 0 auto;
 }
 
-/* The sled sits in front of the rider's lower half, so the rider seems to sit in it. */
+/* The rider sits on top of the sled and is never hidden by it. */
 .sled-pulka {
   position: relative;
-  z-index: 2;
+  z-index: 1;
   display: block;
   width: 100%;
   height: auto;
