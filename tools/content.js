@@ -308,12 +308,13 @@ function groupItemErrors(item, where) {
 /** One or more groups, each with a name and 2 or more items; groups may differ in size. */
 function validateGrouping(task) {
   if (!Array.isArray(task.groups) || task.groups.length === 0) return ["groups must be a non-empty list of groups"];
-  return task.groups.flatMap((group, g) => {
+  const hintErrors = task.itemHint === undefined || typeof task.itemHint === "boolean" ? [] : ["itemHint must be true or false"];
+  return hintErrors.concat(task.groups.flatMap((group, g) => {
     const where = `groups[${g}]`;
     if (!isPlainObject(group) || !isNonEmptyString(group.name)) return [`${where} must have a name`];
     if (!Array.isArray(group.items) || group.items.length < 2) return [`${where}.items must be a list of at least 2 items`];
     return group.items.flatMap((item, i) => groupItemErrors(item, `${where}.items[${i}]`));
-  });
+  }));
 }
 
 const isPercent = (value) => typeof value === "number" && value >= 0 && value <= 100;

@@ -4,10 +4,13 @@
  * reveal their category, wrong ones keep their items so they can be moved.
  */
 import { enableDrag, isStrayClick } from "./drag.js";
-import { checkSelection, decodeFound, encodeFound, itemId, shuffledItems } from "./lib/grouping.js";
+import { checkSelection, decodeFound, encodeFound, groupOf, hintBox, itemId, shuffledItems } from "./lib/grouping.js";
+import { createMatchingHint } from "./matching-hint.js";
 import { paragraph } from "./task-ui.js";
 
 const POOL = "pool";
+const CHOOSE_TEXT = "Tryck först på en sak och sedan på chokladbollen, så hamnar den i rätt säck.";
+const itemHintKey = (taskKey, id) => `${taskKey}|item|${id}`;
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
 
 /** An item's face: its picture (with alt text) or its text. */
@@ -17,7 +20,8 @@ function itemFace(item) {
   return item.text ? [picture, element("span", "grp-text", item.text)] : [picture];
 }
 
-function itemButton(ctx, item, locked) {
+function itemButton(ctx, item, inFoundBox) {
+  const locked = inFoundBox || ctx.hinted.has(item.id);
   const button = Object.assign(element("button", "grp-item"), { type: "button", disabled: locked });
   button.classList.toggle("grp-item--selected", item.id === ctx.selected);
   button.append(...itemFace(item));
@@ -38,7 +42,7 @@ function select(ctx, id) {
 /** Moves an item into an open box or back to the pool; any earlier verdicts are cleared. */
 function moveItem(ctx, id, destination) {
   const box = ctx.boxes[destination];
-  if (box?.found != null) return;
+  if (box?.found != null || ctx.hinted.has(id)) return;
   ctx.boxes.forEach((other) => {
     other.items = other.items.filter((item) => item !== id);
     other.verdict = "";
@@ -47,6 +51,31 @@ function moveItem(ctx, id, destination) {
   ctx.selected = null;
   ctx.status.textContent = "";
   render(ctx);
+}
+
+/** A hinted item is locked in the box its group is gathered in (see hintBox). */
+function placeHinted(ctx, id) {
+  ctx.boxes.forEach((box) => {
+    box.items = box.items.filter((item) => item !== id);
+    box.verdict = "";
+  });
+  ctx.boxes[hintBox(ctx.boxes, ctx.hinted, groupOf(id))].items.push(id);
+  ctx.hinted.add(id);
+}
+
+function revealItem(ctx, id) {
+  placeHinted(ctx, id);
+  ctx.selected = null;
+  ctx.status.textContent = "";
+  render(ctx);
+}
+
+/** The chokladboll button, after the items hinted on earlier visits are put back in their boxes. */
+function itemHint(ctx) {
+  const open = ctx.items.filter((item) => !ctx.found.includes(item.group));
+  open.filter((item) => ctx.progress.isWordRevealed?.(itemHintKey(ctx.key, item.id))).forEach((item) => placeHinted(ctx, item.id));
+  const onReveal = (id) => revealItem(ctx, id);
+  return createMatchingHint({ key: ctx.key, progress: ctx.progress, selectedPair: () => ctx.selected, onReveal, chooseText: CHOOSE_TEXT, hintKey: itemHintKey });
 }
 
 /** Tapping a box or the pool (not an item in it) puts the tapped item there. */
@@ -78,6 +107,7 @@ function render(ctx) {
   // Groups differ in size, so a box is never "full": checking waits until every item is in a box.
   ctx.check.disabled = open.length === 0 || loose.length > 0;
   ctx.controls.hidden = open.length === 0;
+  if (ctx.hint) ctx.hint.hidden = open.length === 0;
 }
 
 /** Every open box is checked: right ones lock with their category, wrong ones get a hint. */
@@ -130,21 +160,23 @@ function startBoxes(ctx) {
  * Builds a grouping task.
  *
  * Args:
- *   options: { task, key, progress, card } with task.groups as [{ name, items: [{ text } | { image, alt, text? }] }].
+ *   options: { task, key, progress, card } with task.groups as [{ name, items: [{ text } | { image, alt, text? }] }]
+ *   and task.itemHint turning on the chokladboll that puts a chosen item in its right box.
  * Returns:
  *   The elements to append to the card.
  */
 export function createGrouping({ task, key, progress, card }) {
   const all = task.groups.map((_, index) => index);
   const found = progress.isCompleted(key) ? all : decodeFound(progress.crosswordEntries?.(key), task.groups.length);
-  const ctx = { task, key, progress, card, found, items: shuffledItems(task.groups), selected: null };
+  const ctx = { task, key, progress, card, found, items: shuffledItems(task.groups), selected: null, hinted: new Set() };
   ctx.boxes = startBoxes(ctx);
+  ctx.hint = task.itemHint ? itemHint(ctx) : null;
   ctx.pool = element("div", "grp-pool");
   ctx.pool.addEventListener("click", (event) => onAreaClick(ctx, POOL, event));
   ctx.boxArea = element("div", "grp-boxes");
   ctx.status = paragraph("task-status grp-status", found.length === all.length ? "Alla grupper rätt!" : "");
   ctx.status.setAttribute("role", "status");
-  const parts = [ctx.pool, ctx.boxArea, controls(ctx), ctx.status];
+  const parts = [...(ctx.hint ? [ctx.hint] : []), ctx.pool, ctx.boxArea, controls(ctx), ctx.status];
   render(ctx);
   return parts;
 }

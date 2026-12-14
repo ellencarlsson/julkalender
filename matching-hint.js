@@ -1,4 +1,4 @@
-/** "Använd ledtråd" for matching tasks: choose a card, then one chokladboll pairs it with its right partner. */
+/** "Använd ledtråd" for tasks with a chosen piece: choose it, then one chokladboll puts it in its right place. */
 import { CHOKLADBOLL_QUESTION, chokladbollIcon, paragraph } from "./task-ui.js";
 
 const MESSAGES = {
@@ -25,7 +25,7 @@ function showPopover(hint, ...children) {
 async function spend(hint, pair) {
   hint.panel.querySelectorAll("button").forEach((button) => (button.disabled = true));
   try {
-    await hint.progress.useHint(pairHintKey(hint.key, pair));
+    await hint.progress.useHint(hint.hintKey(hint.key, pair));
     showPopover(hint);
     hint.onReveal(pair);
   } catch {
@@ -36,7 +36,7 @@ async function spend(hint, pair) {
 function onIcon(hint) {
   if (!hint.panel.hidden) return showPopover(hint);
   const pair = hint.selectedPair();
-  if (pair === null) return showPopover(hint, paragraph("", MESSAGES.choose));
+  if (pair === null) return showPopover(hint, paragraph("", hint.chooseText));
   if ((hint.progress.hintBalance?.() ?? 0) < 1) return showPopover(hint, paragraph("", MESSAGES.noPoints));
   showPopover(
     hint,
@@ -50,14 +50,15 @@ function onIcon(hint) {
  * Builds the chokladboll button and pop-up of a matching task.
  *
  * Args:
- *   options: { key, progress, selectedPair, onReveal } where selectedPair() gives the pair of the chosen
- *   card (or null) and onReveal(pair) joins that pair once the chokladboll is spent.
+ *   options: { key, progress, selectedPair, onReveal, chooseText?, hintKey? } where selectedPair() gives the
+ *   chosen piece (or null), onReveal(piece) places it once the chokladboll is spent, chooseText is shown when
+ *   nothing is chosen and hintKey(taskKey, piece) names the saved hint.
  * Returns:
  *   The hint element, styled like the quiz hint.
  */
-export function createMatchingHint({ key, progress, selectedPair, onReveal }) {
+export function createMatchingHint({ key, progress, selectedPair, onReveal, chooseText = MESSAGES.choose, hintKey = pairHintKey }) {
   const box = Object.assign(document.createElement("div"), { className: "quiz-hint" });
-  const hint = { key, progress, selectedPair, onReveal };
+  const hint = { key, progress, selectedPair, onReveal, chooseText, hintKey };
   hint.panel = Object.assign(document.createElement("div"), { className: "quiz-hint-panel hint-popover", hidden: true });
   hint.panel.setAttribute("role", "status");
   const icon = smallButton("", "quiz-hint-icon", () => onIcon(hint));

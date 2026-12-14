@@ -313,6 +313,13 @@ test("grouping needs named groups of 2+ items, as text or pictures, sizes may di
   assert.match(validateDoor(door([fruit, group("Djur", [{ text: "ko" }, {}])])).join(), /text or an image/);
 });
 
+test("grouping may turn on the chokladboll item hint with a boolean", () => {
+  const groups = [{ name: "Frukt", items: [{ text: "äpple" }, { text: "päron" }] }];
+  const door = (itemHint) => ({ door: 15, tasks: [{ id: "g", type: "grouping", groups, itemHint }] });
+  assert.deepEqual(validateDoor(door(true)), []);
+  assert.match(validateDoor(door("ja")).join(), /itemHint must be true or false/);
+});
+
 test("svg images are accepted", () => {
   assert.deepEqual(validateDoor(quizDoor({ image: "images/door-22/butan.svg", alt: "Butan" })), []);
 });
