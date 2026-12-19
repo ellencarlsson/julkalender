@@ -65,7 +65,7 @@ function hitDecoy(ctx, hole) {
   hole.node.classList.add("whack-hole--oops");
   setTimeout(() => {
     clearHoles(ctx);
-    showOverlay(ctx, `Aj! Du mosade ${name}. Börja om nivå ${ctx.level}.`, "Försök igen");
+    showOverlay(ctx, `Aj! Du fångade ${name}. Börja om nivå ${ctx.level}.`, "Försök igen");
   }, OOPS_PAUSE_MS);
 }
 
@@ -103,7 +103,7 @@ function showOverlay(ctx, text, buttonText) {
 }
 
 const isUnlocked = (ctx, level) => level <= Math.min(LEVEL_COUNT, ctx.done + 1);
-const levelIntro = (ctx) => `Nivå ${ctx.level}: mosa enhörningen ${levelSettings(ctx.level).goal} gånger, men inte de andra djuren!`;
+const levelIntro = (ctx) => `Nivå ${ctx.level}: fånga enhörningen ${levelSettings(ctx.level).goal} gånger, men inte de andra djuren!`;
 
 function chooseLevel(ctx, level) {
   if (ctx.running || !isUnlocked(ctx, level)) return;
@@ -196,7 +196,7 @@ function buildField(ctx) {
  *
  * Args:
  *   options: { task, key, progress, card } with task.target (the picture to tap) and task.decoys ({ image, name }
- *   each, the name read as "Du mosade <name>").
+ *   each, the name read as "Du fångade <name>").
  * Returns:
  *   The elements to append to the card.
  */
