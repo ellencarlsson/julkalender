@@ -237,6 +237,14 @@ test("a sled game needs rider and sled pictures, named obstacles, candies and an
   assert.match(validateDoor(sled({ goals: [...goals.slice(1), { polkagris: 0 }] })).join(), /goals/);
 });
 
+test("a whack game needs a target picture and named decoys (#397)", () => {
+  const whack = (overrides = {}) => ({ door: 19, tasks: [{ id: "w", type: "whack", target: "images/door-19/enhorning.webp", decoys: [{ image: "images/door-19/krakan.webp", name: "Kråkan" }], ...overrides }] });
+  assert.deepEqual(validateDoor(whack()), []);
+  assert.match(validateDoor(whack({ target: "enhorning.webp" })).join(), /target/);
+  assert.match(validateDoor(whack({ decoys: [] })).join(), /decoys/);
+  assert.match(validateDoor(whack({ decoys: [{ image: "images/door-19/krakan.webp" }] })).join(), /decoys/);
+});
+
 test("a picture quiz may leave out the question text (#377)", () => {
   assert.deepEqual(validateDoor(quizDoor({ question: undefined, image: "images/door-18/hexan.svg" })), []);
   assert.match(validateDoor(quizDoor({ question: "", image: "images/door-18/hexan.svg" })).join(), /question must be/);

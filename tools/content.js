@@ -286,6 +286,15 @@ function validateSled(task) {
   return errors;
 }
 
+/** target is the picture to tap; each decoy's name finishes "Du mosade ..." when it is tapped. */
+function validateWhack(task) {
+  const errors = IMAGE_PATH.test(task.target ?? "") ? [] : ["target must be a path like images/name.webp"];
+  const isDecoy = (value) => IMAGE_PATH.test(value?.image ?? "") && isNonEmptyString(value?.name);
+  if (!(Array.isArray(task.decoys) && task.decoys.length > 0 && task.decoys.every(isDecoy))) errors.push('decoys must be a non-empty list of { "image": "images/...", "name": "..." }');
+  if (task.prompt !== undefined && !isNonEmptyString(task.prompt)) errors.push("prompt must be a non-empty string");
+  return errors;
+}
+
 const isPuzzleSide = (value) => Number.isInteger(value) && value >= 2 && value <= 8;
 
 function validatePuzzle(task) {
@@ -454,6 +463,7 @@ const TASK_VALIDATORS = {
   typing: validateTyping,
   catch: validateCatch,
   sled: validateSled,
+  whack: validateWhack,
   puzzle: validatePuzzle,
   hotspot: validateHotspot,
   grouping: validateGrouping,
