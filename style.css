@@ -4965,3 +4965,93 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   line-height: 1.15;
   text-align: center;
 }
+
+/* Whack game: a snowy field with three rows of snow piles. */
+.whack-field {
+  aspect-ratio: 3 / 4;
+  width: min(100%, 30rem, calc(70vh * 3 / 4));
+  background: linear-gradient(180deg, #dbe9f5 0%, #f4f8fc 45%, #ffffff 100%);
+  cursor: auto;
+}
+
+.whack-grid {
+  position: absolute;
+  inset: 16% 3% 3%;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  gap: 2%;
+}
+
+/* The character hides below the bottom edge of its pile and slides up into view. */
+.whack-hole {
+  position: relative;
+  overflow: hidden;
+}
+
+.whack-character {
+  position: absolute;
+  bottom: 18%;
+  left: 50%;
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+  object-position: bottom;
+  transform: translate(-50%, 110%);
+  visibility: hidden;
+  transition: transform 0.14s ease-out, visibility 0s 0.14s;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.whack-hole--up .whack-character {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.whack-hole--hit .whack-character {
+  transform: translate(-50%, 15%) scale(1.1, 0.6);
+  transition-duration: 0.08s;
+}
+
+.whack-hole--oops .whack-character {
+  animation: whack-shake 0.12s linear 4;
+}
+
+@keyframes whack-shake {
+  25% {
+    margin-left: -4%;
+  }
+  75% {
+    margin-left: 4%;
+  }
+}
+
+/* The snow pile in front of the character, so it looks like it comes up out of the snow. */
+.whack-snow {
+  position: absolute;
+  bottom: 4%;
+  left: 4%;
+  right: 4%;
+  height: 30%;
+  border-radius: 50% 50% 12% 12% / 80% 80% 20% 20%;
+  background: radial-gradient(ellipse at 50% 20%, #ffffff 0%, #eef4fa 55%, #c9d9e8 100%);
+  box-shadow: 0 4px 6px rgba(40, 60, 90, 0.25);
+  pointer-events: none;
+}
+
+.whack-field .catch-overlay {
+  z-index: 2;
+}
+
+.whack-field .catch-stars,
+.whack-field .catch-counter {
+  z-index: 3;
+}
+
+@media (max-width: 36rem) {
+  .whack-field {
+    width: min(calc(100% + 2rem), calc(84vh * 3 / 4));
+    margin-inline: -1rem;
+  }
+}
