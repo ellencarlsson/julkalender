@@ -5082,3 +5082,46 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font-size: 0.8rem;
   cursor: pointer;
 }
+
+/* Door 21's letter, opened over the map like a sheet of paper. */
+.walkmap-letter {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(22rem, 86%);
+  max-height: 85%;
+  overflow-y: auto;
+  padding: 1.2rem 1.3rem 1rem;
+  border-radius: 0.4rem;
+  background: #fbf7ec;
+  color: #2b2118;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  z-index: 3;
+}
+
+.walkmap-letter[hidden] {
+  display: none;
+}
+
+.walkmap-letter-text {
+  margin: 0 0 1rem;
+  text-align: left;
+  white-space: pre-line;
+  font-family: "Georgia", serif;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.walkmap-letter-close {
+  display: block;
+  margin-left: auto;
+  padding: 0.45rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #2b2118;
+  color: #fbf7ec;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

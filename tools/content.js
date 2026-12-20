@@ -356,6 +356,16 @@ function validateWalkmap(task) {
   if (task.places !== undefined) errors.push(...validatePlaces(task.places));
   if (task.milestones !== undefined && !validMilestones(task.milestones)) errors.push("milestones must map pickup, food, dessert and return to lists of texts");
   if (task.sneak !== undefined) errors.push(...validateSneak(task.sneak));
+  if (task.letter !== undefined || task.shop !== undefined) errors.push(...validateLetter(task));
+  return errors;
+}
+
+/** The letter mission: a letter at home to open and the shop it sends Haris to. */
+function validateLetter({ letter, shop }) {
+  const errors = [];
+  const optionalText = (value) => value === undefined || isNonEmptyString(value);
+  if (!(isMapPoint(letter?.at) && isNonEmptyString(letter.text) && optionalText(letter.intro))) errors.push("letter must be { at: [x, y], text, intro? }");
+  if (!(isMapPoint(shop?.at) && isNonEmptyString(shop.name) && isNonEmptyString(shop.message))) errors.push("shop must be { at: [x, y], name, message }");
   return errors;
 }
 
