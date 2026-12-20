@@ -1,7 +1,7 @@
 /** Tests for the outfit mission on the walkable map. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isDressed, isOn, outfitPlaces, pieceAt, readGot } from "../lib/walkmap-outfit.js";
+import { isDressed, isOn, outfitShare, pieceAt, readGot } from "../lib/walkmap-outfit.js";
 
 const items = [
   { id: "mossa", have: true },
@@ -33,6 +33,8 @@ test("dressed once every piece is on", () => {
   assert.equal(isDressed(items, ["mask", "troja", "skor"]), true);
 });
 
-test("places are named once each, for pieces still to get", () => {
-  assert.deepEqual(outfitPlaces(items).map((place) => place.name), ["Clas Ohlson", "H&M", "Ellen"]);
+test("each got piece is an equal share of the mission", () => {
+  assert.equal(outfitShare(items, []), 0);
+  assert.equal(outfitShare(items, ["mask"]), 1 / 3);
+  assert.equal(outfitShare(items, ["mask", "troja", "skor"]), 1);
 });

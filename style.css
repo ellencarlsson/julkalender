@@ -4595,7 +4595,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 }
 
 /* Shown on every device while Haris stands at Ellen's door. */
-/* Door 22's outfit, worn top to bottom like on a body; a piece that is on gets a tick (#410). */
+/* Door 22's outfit, worn top to bottom like on a body; only pieces he has are listed, each ticked (#410, #412). */
 .walkmap-outfit {
   position: absolute;
   top: 0.5rem;
@@ -4626,13 +4626,6 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  opacity: 0.35;
-  filter: grayscale(1);
-}
-
-.walkmap-outfit-piece--on .walkmap-outfit-image {
-  opacity: 1;
-  filter: none;
 }
 
 .walkmap-outfit-tick {
