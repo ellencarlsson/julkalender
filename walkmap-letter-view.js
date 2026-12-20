@@ -10,6 +10,8 @@ const OPEN_KEYS = new Set([" ", "e", "E"]);
 const GLOW_SECONDS = 1.2;
 // In map pixels; the map is drawn two or so screen pixels per map pixel.
 const ENVELOPE_SIZE = 14;
+// Wider than the emoji, so the blinking glow shows around it.
+const GLOW_RADIUS = 14;
 const MESSAGE_SECONDS = 4;
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
@@ -71,10 +73,10 @@ function update(mission, position) {
 function drawLetter(mission, context, camera) {
   const [x, y] = [Math.round(mission.letter.at[0] - camera.x), Math.round(mission.letter.at[1] - camera.y)];
   if (!mission.steps.includes(LETTER_STEP)) {
-    const pulse = 0.35 + 0.25 * Math.sin((performance.now() / 1000 / GLOW_SECONDS) * 2 * Math.PI);
-    context.fillStyle = `rgba(255, 236, 150, ${pulse})`;
+    const wave = Math.sin((performance.now() / 1000 / GLOW_SECONDS) * 2 * Math.PI);
+    context.fillStyle = `rgba(255, 236, 150, ${0.55 + 0.3 * wave})`;
     context.beginPath();
-    context.arc(x, y, 11, 0, 2 * Math.PI);
+    context.arc(x, y, GLOW_RADIUS + 2 * wave, 0, 2 * Math.PI);
     context.fill();
   }
   context.font = `${ENVELOPE_SIZE}px sans-serif`;
