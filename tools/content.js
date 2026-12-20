@@ -356,11 +356,27 @@ function validateWalkmap(task) {
   if (task.places !== undefined) errors.push(...validatePlaces(task.places));
   if (task.milestones !== undefined && !validMilestones(task.milestones)) errors.push("milestones must map pickup, food, dessert and return to lists of texts");
   if (task.sneak !== undefined) errors.push(...validateSneak(task.sneak));
+  if (task.outfit !== undefined) errors.push(...validateOutfit(task.outfit));
   if (task.letter !== undefined || task.shop !== undefined || task.home !== undefined) errors.push(...validateLetter(task));
   return errors;
 }
 
 /** The letter mission: a letter at home to open, the shop it sends Haris to and his home to walk back to. */
+function outfitItemErrors(item, index) {
+  const where = `outfit.items[${index}]`;
+  if (!(isPlainObject(item) && [item.id, item.name].every(isNonEmptyString) && IMAGE_PATH.test(item.image ?? ""))) return [`${where} needs id, name and image`];
+  if (item.have === true) return [];
+  return isMapPoint(item.at) && [item.place, item.message].every(isNonEmptyString) ? [] : [`${where} needs have: true or at: [x, y], place and message`];
+}
+
+function validateOutfit(outfit) {
+  if (!(isPlainObject(outfit) && [outfit.intro, outfit.done].every(isNonEmptyString))) return ["outfit must have intro and done texts"];
+  if (!Array.isArray(outfit.items) || outfit.items.length === 0) return ["outfit.items must be a non-empty list"];
+  const ids = outfit.items.map((item) => item?.id);
+  const duplicates = ids.length === new Set(ids).size ? [] : ["outfit item ids must be unique"];
+  return duplicates.concat(outfit.items.flatMap(outfitItemErrors));
+}
+
 function validateLetter({ letter, shop, home }) {
   const errors = [];
   const optionalText = (value) => value === undefined || isNonEmptyString(value);

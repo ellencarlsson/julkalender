@@ -361,6 +361,15 @@ test("a word search may hide its word list with a boolean", () => {
   assert.match(validateDoor(door("ja")).join(), /hideWords must be true or false/);
 });
 
+test("a walkable map may hold an outfit mission of owned and found pieces", () => {
+  const items = [{ id: "mossa", name: "Mössa", image: "images/door-22/mossa.webp", have: true }, { id: "skor", name: "Skor", image: "images/door-22/skor.webp", at: [717, 1924], place: "Ellen", message: "Skor!" }];
+  const door = (outfit) => ({ door: 22, tasks: [{ id: "m", type: "walkmap", map: "images/door-17/map.png", walk: "images/door-17/walk.png", start: [1, 1], outfit }] });
+  assert.deepEqual(validateDoor(door({ intro: "Plan", done: "Klar", items })), []);
+  assert.match(validateDoor(door({ intro: "Plan", items })).join(), /intro and done/);
+  assert.match(validateDoor(door({ intro: "Plan", done: "Klar", items: [{ ...items[1], at: undefined }] })).join(), /have: true or at/);
+  assert.match(validateDoor(door({ intro: "Plan", done: "Klar", items: [items[0], items[0]] })).join(), /unique/);
+});
+
 test("svg images are accepted", () => {
   assert.deepEqual(validateDoor(quizDoor({ image: "images/door-22/butan.svg", alt: "Butan" })), []);
 });

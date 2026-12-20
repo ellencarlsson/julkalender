@@ -120,8 +120,8 @@ function update(mission, position) {
   mission.show(mission.shop.message, "notice", () => startRepair(mission));
 }
 
-/** Keeps the thought bubble over Haris's head as the map scrolls. */
-function placeThought(mission, camera, haris) {
+/** Keeps the thought bubble over Haris's head as the map scrolls; mission has field and thought. */
+export function placeThought(mission, camera, haris) {
   if (mission.thought.hidden) return;
   const canvas = mission.field.querySelector("canvas");
   const scale = canvas.clientWidth / canvas.width;
