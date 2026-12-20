@@ -6,6 +6,7 @@
 import { HERO_COLOURS, HERO_FRAMES } from "./lib/hero-sprite.js";
 import { facingFor } from "./lib/walkmap.js";
 import { standStill } from "./lib/walkmap-quest.js";
+import { createSneakSound } from "./sneak-sound.js";
 import { CAR_SIGHT_HALF_ANGLE, CAR_SIGHT_RANGE, SIGHT_HALF_ANGLE, SIGHT_RANGE, bikeInReach, readFlat, sees, walkerAt } from "./lib/walkmap-sneak.js";
 
 const WALK_SPEED = 26;
@@ -66,6 +67,8 @@ function puncture(sneak, index) {
   sneak.flat = [...sneak.flat, index];
   renderCount(sneak);
   const left = sneak.bikes.length - sneak.flat.length;
+  sneak.sound.hiss();
+  if (left === 0) sneak.sound.stop();
   showMessage(sneak, left === 0 ? "Pssst! Alla cyklar är punkterade. Bra smugit!" : `Pssst! Punktering. ${left} cyklar kvar.`);
   save(sneak).catch(() => showMessage(sneak, "Kunde inte spara. Försök igen."));
 }
@@ -167,6 +170,21 @@ function drawNight(sneak, context, camera, haris) {
   fillCones(sneak, context, camera);
 }
 
+const SOUND_LABELS = { on: "Ljud: på", off: "Ljud: av" };
+
+/** Sound starts on the first tap or key press on the map, as browsers require, and stops once every bike is flat. */
+function addSound(sneak, field) {
+  sneak.sound = createSneakSound(() => field.isConnected && sneak.flat.length < sneak.bikes.length);
+  const button = element("button", "walkmap-sound", SOUND_LABELS.on);
+  button.type = "button";
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    button.textContent = sneak.sound.toggleMute() ? SOUND_LABELS.off : SOUND_LABELS.on;
+  });
+  ["pointerdown", "keydown"].forEach((type) => field.addEventListener(type, () => sneak.sound.start()));
+  field.append(button);
+}
+
 function drawLit(sneak, context, camera) {
   sneak.bikes.forEach((bike, index) => drawBike(context, bike, sneak.flat.includes(index), camera));
   cars(sneak).forEach((car) => drawCar(context, car, camera));
@@ -190,6 +208,7 @@ export function addSneak({ field, task, key, progress, card, moveHaris }) {
   sneak.message.setAttribute("role", "status");
   sneak.count = element("p", "walkmap-sneak-count");
   field.append(sneak.count, sneak.message);
+  addSound(sneak, field);
   renderCount(sneak);
   showMessage(sneak, saved.length === bikes.length ? "Alla cyklar är punkterade!" : "Stå still bredvid en cykel för att punktera den. Ingen får se dig!");
   return {
