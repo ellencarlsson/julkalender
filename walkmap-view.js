@@ -225,5 +225,5 @@ export function createWalkmap({ task, key, progress, card }) {
   if (task.outfit) ctx.outfit = addOutfit({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
   if (task.sneak) ctx.sneak = addSneak({ field: ctx.field, task, key, progress, card, moveHaris: (position) => (ctx.position = { ...position }) });
   start(ctx);
-  return [ctx.field, ctx.quest?.log, ctx.quest?.hint].filter(Boolean);
+  return [ctx.field, ctx.quest?.log, ctx.quest?.hint, ctx.outfit?.hint].filter(Boolean);
 }

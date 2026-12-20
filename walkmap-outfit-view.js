@@ -5,7 +5,8 @@
  */
 import { placeThought } from "./walkmap-letter-view.js";
 import { standStill } from "./lib/walkmap-quest.js";
-import { HOME_ROW, arrivedHome, isDressed, isHome, isOn, pieceAt, readGot } from "./lib/walkmap-outfit.js";
+import { HOME_ROW, arrivedHome, isDressed, isHome, isOn, outfitHintSteps, pieceAt, readGot } from "./lib/walkmap-outfit.js";
+import { createQuizHint } from "./quiz-hint.js";
 
 const MESSAGE_SECONDS = 4;
 const THOUGHT_SECONDS = 9;
@@ -49,7 +50,10 @@ function getPiece(mission, item) {
   mission.got = [...mission.got, item.id];
   renderList(mission);
   showMessage(mission, item.message);
-  if (isDressed(mission.items, mission.got)) think(mission, mission.outfit.done);
+  if (isDressed(mission.items, mission.got)) {
+    think(mission, mission.outfit.done);
+    mission.hint?.remove();
+  }
   save(mission).catch(() => showMessage(mission, "Kunde inte spara. Försök igen."));
 }
 
@@ -67,12 +71,21 @@ function update(mission, position) {
   if (item) getPiece(mission, item);
 }
 
+/** The chokladboll that tells, one hint at a time, where to look for a piece not got yet. */
+function outfitHint(mission, task) {
+  if (!task.outfit.hints?.length || isDressed(mission.items, mission.got)) return null;
+  const isBought = (hintKey) => mission.progress.isWordRevealed?.(hintKey) ?? false;
+  const steps = () => outfitHintSteps(task.outfit.hints, mission.got, mission.key, isBought);
+  return createQuizHint({ task, key: mission.key, progress: mission.progress, steps });
+}
+
 /**
  * options: { field, task, key, progress, card, getPosition } where task.outfit is { intro, done, home, items }, home
- * is { at: [x, y], thought } and each
+ * is { at: [x, y], thought }, hints (optional) is [{ piece, text }] for the chokladboll and each
  * item is { id, name, image } with have: true when Haris owns it from the start, otherwise at: [x, y], place and
  * message for where he gets it.
- * Returns: { update(position), drawMarks(context, camera) } for the map's game loop.
+ * Returns: { update(position), drawMarks(context, camera), hint } for the map's game loop; hint is the chokladboll
+ * element to show with the map, or null.
  */
 export function addOutfit({ field, task, key, progress, card, getPosition }) {
   const items = task.outfit.items;
@@ -89,7 +102,9 @@ export function addOutfit({ field, task, key, progress, card, getPosition }) {
   field.append(mission.list, mission.message, mission.thought);
   renderList(mission);
   if (mission.got.length === 0 && !progress.isCompleted(key)) think(mission, task.outfit.intro);
+  mission.hint = outfitHint(mission, task);
   return {
+    hint: mission.hint,
     update: (position) => update(mission, position),
     drawMarks: (context, camera) => placeThought(mission, camera, getPosition()),
   };
