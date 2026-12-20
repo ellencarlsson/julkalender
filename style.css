@@ -5305,7 +5305,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font: inherit;
   font-weight: 700;
   font-size: 1.1rem;
-  touch-action: none;
+  touch-action: manipulation;
   user-select: none;
   cursor: pointer;
 }

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  BURST_EVERY, CENTRE, GLUE_RANGE, HOLE_TOLERANCE, PRESSURE_RANGE, PUMP_HOLD_SECONDS, PUMP_STROKE, RIM, SAND_DISTANCE, SAND_RADIUS, STEPS,
-  bubblesShowing, foundHole, glueResult, holeAt, nextStep, onRim, patchSits, pumped, pumpedEnough, sanded, sandsHole, turnBetween,
+  BURST_EVERY, CENTRE, GLUE_RANGE, HOLE_TOLERANCE, GRIP_RADIUS, PRESSURE_RANGE, PUMP_HOLD_SECONDS, PUMP_STROKE, SAND_DISTANCE, SAND_RADIUS, STEPS,
+  bubblesShowing, foundHole, glueResult, canTurn, holeAt, nextStep, patchSits, pumped, pumpedEnough, sanded, sandsHole, turnBetween,
 } from "../lib/repair.js";
 
 test("the lesson goes through every step in order and then ends", () => {
@@ -10,10 +10,10 @@ test("the lesson goes through every step in order and then ends", () => {
   assert.equal(nextStep(STEPS.at(-1)), null);
 });
 
-test("the lever works on the rim and turning is measured the short way round", () => {
-  assert.ok(onRim({ x: CENTRE.x + RIM[0], y: CENTRE.y }));
-  assert.ok(!onRim({ x: CENTRE.x + 10, y: CENTRE.y }));
-  assert.ok(!onRim({ x: CENTRE.x + RIM[1] + 1, y: CENTRE.y }));
+test("the wheel turns from anywhere but the hub, measured the short way round (#411)", () => {
+  assert.ok(canTurn({ x: CENTRE.x + GRIP_RADIUS, y: CENTRE.y }));
+  assert.ok(canTurn({ x: CENTRE.x + 140, y: CENTRE.y + 70 }));
+  assert.ok(!canTurn({ x: CENTRE.x + GRIP_RADIUS - 1, y: CENTRE.y }));
   const right = { x: CENTRE.x + 50, y: CENTRE.y };
   const below = { x: CENTRE.x, y: CENTRE.y + 50 };
   assert.ok(Math.abs(turnBetween(right, below) - Math.PI / 2) < 1e-9);

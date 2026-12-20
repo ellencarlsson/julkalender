@@ -5,7 +5,7 @@
  */
 import {
   CENTRE, FULL_TURN, GLUE_RANGE, GLUE_RATE, MISSES_ALLOWED, PRESSURE_RANGE, PRESS_SECONDS, PUMP_HOLD_SECONDS, STEPS,
-  bubblesShowing, foundHole, glueResult, holeAt, nextStep, onRim, patchSits, pumped, pumpedEnough, sanded, sandsHole, turnBetween,
+  bubblesShowing, foundHole, glueResult, canTurn, holeAt, nextStep, patchSits, pumped, pumpedEnough, sanded, sandsHole, turnBetween,
 } from "./lib/repair.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -16,13 +16,13 @@ const PATCH_SIZE = { width: 44, height: 32 };
 const PATCH_START = { x: 262, y: 28 };
 
 const INSTRUCTIONS = {
-  tyre: "Bänd loss däcket: håll fingret på däcket och dra runt ett helt varv.",
+  tyre: "Bänd loss däcket: sätt fingret på hjulet och dra runt det ett helt varv, som en ratt. Den gröna ringen visar hur långt du har kvar.",
   hole: "Slangen ligger i vatten. Håll utkik efter bubblorna och tryck där de kommer upp.",
   sand: "Slipa runt hålet: gnid fram och tillbaka precis över hålet.",
   glue: "Håll fingret på hålet för att stryka på lim. Släpp när limmet är mellan de streckade ringarna.",
   patch: "Dra lappen till hålet och håll sedan fingret på den för att trycka fast den.",
   pump: "Tryck på Pumpa om och om igen. Luften läcker ut, så håll visaren i det gröna i tre sekunder.",
-  refit: "Sätt tillbaka däcket: dra runt ett helt varv till.",
+  refit: "Sätt tillbaka däcket: dra runt hjulet ett helt varv till, tills ringen är full.",
 };
 
 const FINISHED = "Nu kan du laga cyklar! Med dig i verkstaden hoppas vi verkligen att vi klarar oss undan konkursen.";
@@ -45,27 +45,41 @@ function scenePoint(scene, event) {
 const say = (lesson, text) => (lesson.feedback.textContent = text);
 
 
-function wheel(scene, tyreOff) {
-  scene.append(shape("circle", { cx: CENTRE.x, cy: CENTRE.y, r: 52, fill: "none", stroke: "#9a9a9a", "stroke-width": 3 }));
+const PROGRESS_RADIUS = 72;
+const PROGRESS_LENGTH = 2 * Math.PI * PROGRESS_RADIUS;
+
+/** The rim and spokes, turned by spin degrees, and the tyre lifted off by tyreOff (0 on, 1 off). */
+function wheel(scene, tyreOff, spin = 0) {
+  const rim = shape("g", { transform: `rotate(${spin} ${CENTRE.x} ${CENTRE.y})` });
+  rim.append(shape("circle", { cx: CENTRE.x, cy: CENTRE.y, r: 52, fill: "none", stroke: "#9a9a9a", "stroke-width": 3 }));
   for (let spoke = 0; spoke < 8; spoke += 1) {
     const angle = (spoke * Math.PI) / 4;
-    scene.append(shape("line", { x1: CENTRE.x, y1: CENTRE.y, x2: CENTRE.x + 50 * Math.cos(angle), y2: CENTRE.y + 50 * Math.sin(angle), stroke: "#b5b5b5", "stroke-width": 1.5 }));
+    rim.append(shape("line", { x1: CENTRE.x, y1: CENTRE.y, x2: CENTRE.x + 50 * Math.cos(angle), y2: CENTRE.y + 50 * Math.sin(angle), stroke: "#b5b5b5", "stroke-width": 1.5 }));
   }
-  scene.append(shape("circle", { cx: CENTRE.x, cy: CENTRE.y, r: 5, fill: "#555" }));
+  rim.append(shape("circle", { cx: CENTRE.x, cy: CENTRE.y, r: 5, fill: "#555" }), shape("circle", { cx: CENTRE.x, cy: CENTRE.y - 52, r: 3, fill: "#c0392b" }));
+  scene.append(rim);
   scene.append(shape("circle", { cx: CENTRE.x, cy: CENTRE.y - tyreOff * 30, r: 60, fill: "none", stroke: "#222", "stroke-width": 12, opacity: 1 - tyreOff * 0.75 }));
 }
 
-/** The tyre lever where the finger last was on the rim, or at the top before that. */
+/** The yellow tyre lever under the finger while it turns, or waiting at the top before that. */
 function lever(lesson, scene) {
   const at = lesson.last ?? { x: CENTRE.x, y: CENTRE.y - 60 };
-  const angle = (Math.atan2(at.y - CENTRE.y, at.x - CENTRE.x) * 180) / Math.PI;
-  const tip = { x: CENTRE.x + 60 * Math.cos((angle * Math.PI) / 180), y: CENTRE.y + 60 * Math.sin((angle * Math.PI) / 180) };
-  scene.append(shape("rect", { x: tip.x - 4, y: tip.y - 14, width: 8, height: 28, rx: 2, fill: "#f2c14e", stroke: "#7a5a12", transform: `rotate(${angle + 90} ${tip.x} ${tip.y})` }));
+  const angle = Math.atan2(at.y - CENTRE.y, at.x - CENTRE.x);
+  const tip = { x: CENTRE.x + 60 * Math.cos(angle), y: CENTRE.y + 60 * Math.sin(angle) };
+  scene.append(shape("rect", { x: tip.x - 4, y: tip.y - 14, width: 8, height: 28, rx: 2, fill: "#f2c14e", stroke: "#7a5a12", transform: `rotate(${(angle * 180) / Math.PI + 90} ${tip.x} ${tip.y})` }));
+}
+
+/** A ring round the wheel that fills as it turns, so it is clear how far is left. */
+function progressRing(scene, share) {
+  const ring = { cx: CENTRE.x, cy: CENTRE.y, r: PROGRESS_RADIUS, fill: "none", "stroke-width": 5 };
+  scene.append(shape("circle", { ...ring, stroke: "#d8cfb8" }));
+  scene.append(shape("circle", { ...ring, stroke: "#8fc27a", "stroke-linecap": "round", "stroke-dasharray": `${share * PROGRESS_LENGTH} ${PROGRESS_LENGTH}`, transform: `rotate(-90 ${CENTRE.x} ${CENTRE.y})` }));
 }
 
 function drawTurning(lesson, scene) {
   const share = Math.min(Math.abs(lesson.turned) / FULL_TURN, 1);
-  wheel(scene, lesson.step === "tyre" ? share : 1 - share);
+  progressRing(scene, share);
+  wheel(scene, lesson.step === "tyre" ? share : 1 - share, (lesson.turned * 180) / Math.PI);
   lever(lesson, scene);
 }
 
@@ -103,8 +117,8 @@ function drawPatch(lesson, scene) {
 const DRAW = { tyre: drawTurning, hole: drawTub, sand: tubeCloseUp, glue: drawGlue, patch: drawPatch, pump: (lesson, scene) => wheel(scene, 0), refit: drawTurning };
 
 function render(lesson) {
-  lesson.scene.replaceChildren();
-  DRAW[lesson.step](lesson, lesson.scene);
+  lesson.art.replaceChildren();
+  DRAW[lesson.step](lesson, lesson.art);
   lesson.instruction.textContent = INSTRUCTIONS[lesson.step];
   lesson.counter.textContent = `Steg ${STEPS.indexOf(lesson.step) + 1} av ${STEPS.length}`;
   lesson.pumpBox.hidden = lesson.step !== "pump";
@@ -127,17 +141,17 @@ function stepDone(lesson, text) {
   setTimeout(() => advance(lesson), STEP_PAUSE_MS);
 }
 
+/** Dragging round the hub turns the wheel; over the hub itself the finger just takes a new grip. */
 const turning = {
   down(lesson, point) {
-    lesson.last = onRim(point) ? point : null;
-    if (!lesson.last) say(lesson, "Sätt fingret på däcket.");
+    lesson.last = canTurn(point) ? point : null;
+    if (!lesson.last) say(lesson, "Sätt fingret en bit ut på hjulet, inte mitt i.");
   },
   move(lesson, point) {
-    if (!lesson.last) return;
-    if (!onRim(point)) return (lesson.last = null), say(lesson, "Du tappade greppet. Håll fingret på däcket.");
-    lesson.turned += turnBetween(lesson.last, point);
+    if (!canTurn(point)) return (lesson.last = null);
+    if (lesson.last) lesson.turned += turnBetween(lesson.last, point);
     lesson.last = point;
-    say(lesson, "");
+    say(lesson, `${Math.round(Math.min(Math.abs(lesson.turned) / FULL_TURN, 1) * 100)} %`);
     if (Math.abs(lesson.turned) >= FULL_TURN) stepDone(lesson, lesson.step === "tyre" ? "Däcket är av!" : "Däcket sitter!");
   },
 };
@@ -235,10 +249,18 @@ function handle(lesson, type, event) {
   if (type !== "up" || lesson.step !== "pump") render(lesson);
 }
 
+/** The scene captures the pointer, so a drag that strays past its edge keeps going. */
 function addSceneInput(lesson) {
-  lesson.scene.addEventListener("pointerdown", (event) => handle(lesson, "down", event));
+  lesson.scene.addEventListener("pointerdown", (event) => {
+    try {
+      lesson.scene.setPointerCapture(event.pointerId);
+    } catch {
+      // A pointer that has already ended cannot be captured, and there is nothing left to drag.
+    }
+    handle(lesson, "down", event);
+  });
   lesson.scene.addEventListener("pointermove", (event) => event.buttons !== 0 && handle(lesson, "move", event));
-  ["pointerup", "pointercancel", "pointerleave"].forEach((type) => lesson.scene.addEventListener(type, (event) => handle(lesson, "up", event)));
+  ["pointerup", "pointercancel"].forEach((type) => lesson.scene.addEventListener(type, (event) => handle(lesson, "up", event)));
 }
 
 /** The pump button and its gauge, with the green zone to keep the pressure in. */
@@ -283,6 +305,9 @@ export function openRepair({ host, onDone, onClose = () => {} }) {
   lesson.counter = element("p", "walkmap-repair-counter");
   lesson.instruction = element("p", "walkmap-repair-instruction");
   lesson.scene = shape("svg", { viewBox: `0 0 ${WIDTH} 160`, class: "walkmap-repair-scene" });
+  // The drawing is redrawn on every move; the finger always lands on this pane on top, which stays.
+  lesson.art = shape("g", {});
+  lesson.scene.append(lesson.art, shape("rect", { width: WIDTH, height: 160, fill: "transparent" }));
   lesson.feedback = element("p", "walkmap-repair-feedback");
   lesson.feedback.setAttribute("role", "status");
   lesson.panel.append(element("h3", "walkmap-repair-title", "Lär dig laga en punktering"), lesson.counter, lesson.instruction, lesson.scene, pumpControls(lesson), lesson.feedback, closeButton(lesson));
