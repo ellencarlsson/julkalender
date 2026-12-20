@@ -3,6 +3,7 @@
  * the arrow keys / WASD (computer). A black-and-white mask beside the map says where he can walk.
  */
 import { ELLEN_COLOURS, ELLEN_FRAMES, HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HERO_WIDTH } from "./lib/hero-sprite.js";
+import { addLetter } from "./walkmap-letter-view.js";
 import { addQuest } from "./walkmap-quest-view.js";
 import { addSneak } from "./walkmap-sneak-view.js";
 import { cameraOrigin, extendTrail, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, positionKey, readPosition, savedPositionRows, step, trailPoint } from "./lib/walkmap.js";
@@ -75,6 +76,7 @@ function draw(ctx) {
   context.drawImage(ctx.map, camera.x, camera.y, width, height, 0, 0, width, height);
   ctx.sneak?.drawNight(context, camera, ctx.position);
   ctx.sneak?.drawLit(context, camera);
+  ctx.letter?.drawMarks(context, camera);
   walkers(ctx).forEach((walker) => drawWalker(context, walker, camera));
 }
 
@@ -94,6 +96,7 @@ function advance(ctx, seconds) {
   ctx.trail = extendTrail(ctx.trail, ctx.position, TRAIL_POINTS);
   ctx.quest?.update(ctx.position);
   ctx.sneak?.update(ctx.position, seconds, ctx.isWalkable);
+  ctx.letter?.update(ctx.position);
   if (ctx.quest?.hasEllen()) followHaris(ctx, seconds);
 }
 
@@ -205,7 +208,8 @@ async function start(ctx) {
 
 /**
  * options: { task, key, progress, card } where task has map and walk (picture paths), start: [x, y]
- * in map pixels and optionally places for the eating mission or sneak for the bike mission.
+ * in map pixels and optionally places for the eating mission, sneak for the bike mission or letter and shop for
+ * the letter mission.
  */
 export function createWalkmap({ task, key, progress, card }) {
   const [x, y] = task.start;
@@ -214,6 +218,7 @@ export function createWalkmap({ task, key, progress, card }) {
   addKeys(ctx);
   addJoystick(ctx);
   if (task.places) ctx.quest = addQuest({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
+  if (task.letter) ctx.letter = addLetter({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
   if (task.sneak) ctx.sneak = addSneak({ field: ctx.field, task, key, progress, card, moveHaris: (position) => (ctx.position = { ...position }) });
   start(ctx);
   return [ctx.field, ctx.quest?.log, ctx.quest?.hint].filter(Boolean);

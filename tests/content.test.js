@@ -245,6 +245,14 @@ test("a whack game needs a target picture and named decoys (#397)", () => {
   assert.match(validateDoor(whack({ decoys: [{ image: "images/door-19/krakan.webp" }] })).join(), /decoys/);
 });
 
+test("a walkable map's letter mission needs the letter and the shop (#404)", () => {
+  const door = (extra) => ({ door: 21, tasks: [{ id: "k", type: "walkmap", map: "images/door-17/map.png", walk: "images/door-17/walk.png", start: [1, 2], ...extra }] });
+  const shop = { at: [9, 9], name: "Verkstad", message: "Hjälp!" };
+  assert.deepEqual(validateDoor(door({ letter: { at: [3, 2], text: "Brev", intro: "Ett brev" }, shop })), []);
+  assert.match(validateDoor(door({ letter: { at: [3, 2] }, shop })).join(), /letter must/);
+  assert.match(validateDoor(door({ letter: { at: [3, 2], text: "Brev" } })).join(), /shop must/);
+});
+
 test("a walkable map's sneak mission needs bikes and walkers with routes (#399)", () => {
   const sneak = (value) => ({ door: 24, tasks: [{ id: "k", type: "walkmap", map: "images/door-17/map.png", walk: "images/door-17/walk.png", start: [1, 2], sneak: value }] });
   assert.deepEqual(validateDoor(sneak({ bikes: [[5, 6]], walkers: [{ route: [[0, 0], [10, 0]], speed: 30, offset: 12 }] })), []);
