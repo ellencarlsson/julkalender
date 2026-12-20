@@ -171,3 +171,12 @@ test("a grouping task gives XP for every group found", () => {
   const progress = { isCompleted: () => false, crosswordEntries: () => ["2,0,3"] };
   assert.equal(doorXp(15, door, progress), 75);
 });
+
+test("an outfit mission gives XP for each piece found before it is done", () => {
+  const items = [{ id: "mossa", have: true }, { id: "mask" }, { id: "troja" }, { id: "skor" }, { id: "jeans", have: true }];
+  const door = { tasks: [{ id: "bov", type: "walkmap", outfit: { items } }] };
+  const progress = (rows) => ({ isCompleted: () => false, crosswordEntries: () => rows });
+  assert.equal(doorXp(22, door, progress([])), 0);
+  assert.equal(Math.round(doorXp(22, door, progress(["mask"]))), 33);
+  assert.equal(Math.round(doorXp(22, door, progress(["mask", "troja"]))), 67);
+});

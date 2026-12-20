@@ -1,11 +1,11 @@
 /**
  * Door 22's outfit mission on the walkable map: Haris wakes up with a plan, works out where to get each missing
- * piece of a burglar outfit, and stands still outside each place to get it. A list on the map ticks every piece
- * that is on; the door is done when he is fully dressed.
+ * piece of a burglar outfit (no signs show where), and stands still outside each place to get it. A list on the
+ * map shows only the pieces he has, each ticked; the door is done when he is fully dressed.
  */
 import { placeThought } from "./walkmap-letter-view.js";
 import { standStill } from "./lib/walkmap-quest.js";
-import { isDressed, isOn, outfitPlaces, pieceAt, readGot } from "./lib/walkmap-outfit.js";
+import { isDressed, isOn, pieceAt, readGot } from "./lib/walkmap-outfit.js";
 
 const MESSAGE_SECONDS = 4;
 const THOUGHT_SECONDS = 9;
@@ -26,15 +26,16 @@ function think(mission, text) {
   mission.thoughtTimer = setTimeout(() => (mission.thought.hidden = true), THOUGHT_SECONDS * 1000);
 }
 
-function pieceRow(item, on) {
-  const row = element("li", `walkmap-outfit-piece${on ? " walkmap-outfit-piece--on" : ""}`);
+function pieceRow(item) {
+  const row = element("li", "walkmap-outfit-piece");
   const picture = Object.assign(element("img", "walkmap-outfit-image"), { src: item.image, alt: item.name, draggable: false });
-  row.append(picture, element("span", "walkmap-outfit-tick", on ? "✓" : ""));
+  row.append(picture, element("span", "walkmap-outfit-tick", "✓"));
   return row;
 }
 
+// Missing pieces stay out of the list, so it never tells what is left to find.
 function renderList(mission) {
-  mission.list.replaceChildren(...mission.items.map((item) => pieceRow(item, isOn(item, mission.got))));
+  mission.list.replaceChildren(...mission.items.filter((item) => isOn(item, mission.got)).map(pieceRow));
 }
 
 async function save(mission) {
@@ -59,20 +60,6 @@ function update(mission, position) {
   if (item) getPiece(mission, item);
 }
 
-/** A place's name over a small pin, readable from a little way off. */
-function drawSign(context, camera, place) {
-  const [x, y] = [Math.round(place.at[0] - camera.x), Math.round(place.at[1] - camera.y)];
-  context.fillStyle = "#2b2b33";
-  context.fillRect(x - 1, y - 6, 2, 6);
-  context.font = "bold 7px sans-serif";
-  context.textAlign = "center";
-  context.lineWidth = 2;
-  context.strokeStyle = "rgba(20, 20, 30, 0.85)";
-  context.strokeText(place.name, x, y - 9);
-  context.fillStyle = "#ffffff";
-  context.fillText(place.name, x, y - 9);
-}
-
 /**
  * options: { field, task, key, progress, card, getPosition } where task.outfit is { intro, done, items } and each
  * item is { id, name, image } with have: true when Haris owns it from the start, otherwise at: [x, y], place and
@@ -92,12 +79,8 @@ export function addOutfit({ field, task, key, progress, card, getPosition }) {
   field.append(mission.list, mission.message, mission.thought);
   renderList(mission);
   if (mission.got.length === 0 && !progress.isCompleted(key)) think(mission, task.outfit.intro);
-  const places = outfitPlaces(items);
   return {
     update: (position) => update(mission, position),
-    drawMarks(context, camera) {
-      placeThought(mission, camera, getPosition());
-      places.forEach((place) => drawSign(context, camera, place));
-    },
+    drawMarks: (context, camera) => placeThought(mission, camera, getPosition()),
   };
 }
