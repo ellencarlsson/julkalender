@@ -23,21 +23,37 @@ function showMessage(mission, text) {
   mission.messageTimer = setTimeout(() => (mission.message.hidden = true), MESSAGE_SECONDS * 1000);
 }
 
-/** A sheet of paper over the map, like the letter itself; Stäng puts it away. */
+const CLOSE_LABELS = { letter: "Lägg undan brevet", notice: "Stäng" };
+
+/** The text's paragraphs (split at blank lines); in a letter the first is the greeting and the last the signature. */
+function paragraphs(text, kind) {
+  const parts = text.split(/\n\s*\n/);
+  return parts.map((part, index) => {
+    const role = kind !== "letter" ? "" : index === 0 ? " walkmap-letter-greeting" : index === parts.length - 1 && parts.length > 1 ? " walkmap-letter-signature" : "";
+    return element("p", `walkmap-letter-text${role}`, part);
+  });
+}
+
+/**
+ * The opened letter, as handwriting on a lined, folded sheet, or the shop's notice on plain paper.
+ * show(text, kind) opens it with kind "letter" or "notice"; its button puts it away.
+ */
 function paper(mission) {
   const sheet = Object.assign(element("div", "walkmap-letter"), { hidden: true });
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-modal", "false");
-  const text = element("p", "walkmap-letter-text");
-  const close = Object.assign(element("button", "walkmap-letter-close", "Stäng"), { type: "button" });
+  const body = element("div", "walkmap-letter-body");
+  const close = Object.assign(element("button", "walkmap-letter-close"), { type: "button" });
   close.addEventListener("click", (event) => {
     event.stopPropagation();
     sheet.hidden = true;
     mission.field.focus();
   });
-  sheet.append(text, close);
-  mission.show = (lines) => {
-    text.textContent = lines;
+  sheet.append(body, close);
+  mission.show = (text, kind) => {
+    sheet.className = `walkmap-letter walkmap-letter--${kind}`;
+    body.replaceChildren(...paragraphs(text, kind));
+    close.textContent = CLOSE_LABELS[kind];
     sheet.hidden = false;
     close.focus();
   };
@@ -57,7 +73,7 @@ function addStep(mission, step) {
 }
 
 function openLetter(mission) {
-  mission.show(mission.letter.text);
+  mission.show(mission.letter.text, "letter");
   if (!mission.steps.includes(LETTER_STEP)) addStep(mission, LETTER_STEP);
 }
 
@@ -66,7 +82,7 @@ function update(mission, position) {
   mission.still = standStill(mission.still, position, performance.now());
   if (!mission.still.fire || !arrivedAtShop(mission.shop, mission.steps, position)) return;
   addStep(mission, SHOP_STEP);
-  mission.show(mission.shop.message);
+  mission.show(mission.shop.message, "notice");
 }
 
 /** An envelope emoji with a soft pulsing glow until it has been opened. */
