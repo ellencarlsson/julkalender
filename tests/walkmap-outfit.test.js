@@ -1,7 +1,7 @@
 /** Tests for the outfit mission on the walkable map. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arrivedHome, isDressed, isOn, outfitShare, pieceAt, readGot } from "../lib/walkmap-outfit.js";
+import { arrivedHome, isDressed, isOn, outfitHintSteps, outfitShare, pieceAt, pieceHintKey, readGot } from "../lib/walkmap-outfit.js";
 
 const items = [
   { id: "mossa", have: true },
@@ -47,4 +47,12 @@ test("he arrives home only when fully dressed and not home before", () => {
   assert.equal(arrivedHome(outfit, ["mask"], false, { x: 10, y: 0 }), false);
   assert.equal(arrivedHome(outfit, all, true, { x: 10, y: 0 }), false);
   assert.equal(arrivedHome(outfit, all, false, { x: 100, y: 0 }), false);
+});
+
+test("outfit hints offer bought ones first, then hints for pieces not got, in the given order", () => {
+  const hints = [{ piece: "skor", text: "Små skor" }, { piece: "troja", text: "Stan" }, { piece: "mask", text: "Köpcenter" }];
+  const bought = new Set([pieceHintKey("22-bov", "mask")]);
+  const steps = outfitHintSteps(hints, ["troja", "mask"], "22-bov", (key) => bought.has(key));
+  assert.deepEqual(steps.map((step) => step.text), ["Köpcenter", "Små skor"]);
+  assert.deepEqual(steps[1].keys, ["22-bov|piece|skor"]);
 });

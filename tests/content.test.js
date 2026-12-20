@@ -370,6 +370,8 @@ test("a walkable map may hold an outfit mission of owned and found pieces", () =
   assert.match(validateDoor(door({ intro: "Plan", done: "Klar", items })).join(), /outfit.home must be/);
   assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items: [{ ...items[1], at: undefined }] })).join(), /have: true or at/);
   assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items: [items[0], items[0]] })).join(), /unique/);
+  assert.deepEqual(validateDoor(door({ intro: "Plan", done: "Klar", home, items, hints: [{ piece: "skor", text: "Små skor" }] })), []);
+  assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items, hints: [{ piece: "mossa", text: "Har den" }] })).join(), /outfit.hints must be/);
 });
 
 test("svg images are accepted", () => {

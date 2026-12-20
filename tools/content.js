@@ -375,7 +375,10 @@ function validateOutfit(outfit) {
   if (!Array.isArray(outfit.items) || outfit.items.length === 0) return ["outfit.items must be a non-empty list"];
   const ids = outfit.items.map((item) => item?.id);
   const duplicates = ids.length === new Set(ids).size ? [] : ["outfit item ids must be unique"];
-  return duplicates.concat(outfit.items.flatMap(outfitItemErrors));
+  const toGet = new Set(outfit.items.filter((item) => item?.have !== true).map((item) => item?.id));
+  const validHint = (hint) => isPlainObject(hint) && toGet.has(hint.piece) && isNonEmptyString(hint.text);
+  const hintErrors = outfit.hints === undefined || (Array.isArray(outfit.hints) && outfit.hints.every(validHint)) ? [] : ["outfit.hints must be [{ piece, text }] for pieces to get"];
+  return duplicates.concat(hintErrors, outfit.items.flatMap(outfitItemErrors));
 }
 
 function validateLetter({ letter, shop, home }) {
