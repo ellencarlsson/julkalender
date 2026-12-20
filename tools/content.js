@@ -385,7 +385,7 @@ function validateLetter({ letter, shop, home }) {
   const errors = [];
   const optionalText = (value) => value === undefined || isNonEmptyString(value);
   if (!(isMapPoint(letter?.at) && isNonEmptyString(letter.text) && optionalText(letter.intro))) errors.push("letter must be { at: [x, y], text, intro? }");
-  if (!(isMapPoint(shop?.at) && [shop.name, shop.message, shop.thanks].every(isNonEmptyString))) errors.push("shop must be { at: [x, y], name, message, thanks }");
+  if (!(isMapPoint(shop?.at) && [shop.name, shop.message].every(isNonEmptyString))) errors.push("shop must be { at: [x, y], name, message }");
   if (!(isMapPoint(home?.at) && isNonEmptyString(home.thought))) errors.push("home must be { at: [x, y], thought }");
   return errors;
 }

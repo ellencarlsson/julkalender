@@ -247,12 +247,12 @@ test("a whack game needs a target picture and named decoys (#397)", () => {
 
 test("a walkable map's letter mission needs the letter and the shop (#404)", () => {
   const door = (extra) => ({ door: 21, tasks: [{ id: "k", type: "walkmap", map: "images/door-17/map.png", walk: "images/door-17/walk.png", start: [1, 2], ...extra }] });
-  const shop = { at: [9, 9], name: "Verkstad", message: "Hjälp!", thanks: "Tack!" };
+  const shop = { at: [9, 9], name: "Verkstad", message: "Hjälp!" };
   const home = { at: [1, 2], thought: "Hmm" };
   assert.deepEqual(validateDoor(door({ letter: { at: [3, 2], text: "Brev", intro: "Ett brev" }, shop, home })), []);
   assert.match(validateDoor(door({ letter: { at: [3, 2] }, shop, home })).join(), /letter must/);
   assert.match(validateDoor(door({ letter: { at: [3, 2], text: "Brev" }, home })).join(), /shop must/);
-  assert.match(validateDoor(door({ letter: { at: [3, 2], text: "Brev" }, shop: { ...shop, thanks: "" }, home })).join(), /shop must/);
+  assert.match(validateDoor(door({ letter: { at: [3, 2], text: "Brev" }, shop: { ...shop, message: "" }, home })).join(), /shop must/);
   assert.match(validateDoor(door({ letter: { at: [3, 2], text: "Brev" }, shop })).join(), /home must/);
 });
 

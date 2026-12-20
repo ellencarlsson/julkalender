@@ -5215,55 +5215,67 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   text-decoration: underline;
 }
 
-/* Door 21's bike repair lesson, over the map like the shop's notice. */
+/* Door 21's bike repair lesson, over the whole screen so the scenes are big enough to play on a phone. */
 .walkmap-repair {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(24rem, 92%);
-  max-height: 94%;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: max(0.8rem, env(safe-area-inset-top)) 0.8rem max(0.8rem, env(safe-area-inset-bottom));
   overflow-y: auto;
-  padding: 0.9rem 1rem 0.8rem;
-  border-radius: 0.6rem;
   background: #fbf7ec;
   color: #2b2118;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   text-align: center;
-  z-index: 4;
   text-shadow: none;
 }
 
+.walkmap-repair-top,
+.walkmap-repair-card {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.walkmap-repair-card {
+  margin: auto 0;
+}
+
 .walkmap-repair-title {
-  margin: 0 0 0.2rem;
+  margin: 0 0 0.1rem;
   font-family: "Dancing Script", var(--hand-font), cursive;
-  font-size: 1.6rem;
+  font-size: 1.8rem;
 }
 
 .walkmap-repair-counter {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: #6b5a44;
 }
 
 .walkmap-repair-instruction {
-  margin: 0.3rem 0 0.5rem;
-  font-size: 1rem;
+  margin: 0.3rem 0 0;
+  font-size: 1.05rem;
   line-height: 1.35;
 }
 
 .walkmap-repair-scene {
   display: block;
+  flex: 0 1 auto;
   width: 100%;
+  max-width: 34rem;
   height: auto;
-  border-radius: 0.4rem;
+  max-height: 58vh;
+  border-radius: 0.6rem;
   background: #e9e1cb;
   touch-action: none;
   cursor: pointer;
 }
 
 .walkmap-repair-pump {
-  margin-top: 0.6rem;
+  width: 100%;
+  max-width: 30rem;
 }
 
 .walkmap-repair-pump[hidden] {
@@ -5272,8 +5284,8 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 
 .walkmap-repair-gauge {
   position: relative;
-  height: 1rem;
-  margin-bottom: 0.6rem;
+  height: 1.4rem;
+  margin-bottom: 0.7rem;
   border-radius: 999px;
   background: #d8cfb8;
   overflow: hidden;
@@ -5291,38 +5303,49 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   top: -2px;
   bottom: -2px;
   left: 0;
-  width: 4px;
+  width: 5px;
   margin-left: -2px;
   background: #2b2118;
 }
 
 .walkmap-repair-pump-button {
-  padding: 0.6rem 2rem;
+  padding: 0.9rem 3rem;
   border: 0;
   border-radius: 999px;
   background: #2b2118;
   color: #fbf7ec;
   font: inherit;
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.3rem;
   touch-action: manipulation;
   user-select: none;
   cursor: pointer;
 }
 
+.walkmap-repair-hold {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+
+.walkmap-repair-hold[hidden] {
+  display: none;
+}
+
 .walkmap-repair-feedback {
-  min-height: 1.3em;
-  margin: 0.5rem 0 0.3rem;
+  min-height: 1.4em;
+  margin: 0.2rem 0;
+  font-size: 1.15rem;
   font-weight: 700;
 }
 
 .walkmap-repair-leave {
-  padding: 0.2rem 0;
+  margin-top: auto;
+  padding: 0.4rem 0;
   border: 0;
   background: none;
   color: #6b5a44;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   text-decoration: underline;
   cursor: pointer;
 }
