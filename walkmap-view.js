@@ -4,6 +4,7 @@
  */
 import { ELLEN_COLOURS, ELLEN_FRAMES, HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HERO_WIDTH } from "./lib/hero-sprite.js";
 import { addQuest } from "./walkmap-quest-view.js";
+import { addSneak } from "./walkmap-sneak-view.js";
 import { cameraOrigin, extendTrail, facingFor, isSteeringKey, joystickVector, keyVector, maskWalkable, positionKey, readPosition, savedPositionRows, step, trailPoint } from "./lib/walkmap.js";
 
 // Screen pixels per map pixel; phones zoom out a little further so more of the map fits the small screen.
@@ -59,6 +60,7 @@ function drawWalker(context, walker, camera) {
 
 function walkers(ctx) {
   const haris = { frames: HERO_FRAMES, colours: HERO_COLOURS, facing: ctx.facing, frame: ctx.frame, position: ctx.position };
+  if (ctx.sneak) return [...ctx.sneak.people(), haris].sort((a, b) => a.position.y - b.position.y);
   if (!ctx.quest?.hasEllen() || !ctx.ellen) return [haris];
   const ellen = { frames: ELLEN_FRAMES, colours: ELLEN_COLOURS, ...ctx.ellen, frame: ctx.frame };
   // Whoever stands lower on the map is nearer the viewer, so is drawn last; Haris wins a tie.
@@ -71,6 +73,8 @@ function draw(ctx) {
   const { width, height } = ctx.view;
   const camera = cameraOrigin(ctx.position, ctx.view, ctx.map);
   context.drawImage(ctx.map, camera.x, camera.y, width, height, 0, 0, width, height);
+  ctx.sneak?.drawNight(context, camera, ctx.position);
+  ctx.sneak?.drawBikes(context, camera);
   walkers(ctx).forEach((walker) => drawWalker(context, walker, camera));
 }
 
@@ -89,6 +93,7 @@ function advance(ctx, seconds) {
   ctx.frame = Math.floor(ctx.walkTime / FRAME_SECONDS) % 2;
   ctx.trail = extendTrail(ctx.trail, ctx.position, TRAIL_POINTS);
   ctx.quest?.update(ctx.position);
+  ctx.sneak?.update(ctx.position, seconds, ctx.isWalkable);
   if (ctx.quest?.hasEllen()) followHaris(ctx, seconds);
 }
 
@@ -200,7 +205,7 @@ async function start(ctx) {
 
 /**
  * options: { task, key, progress, card } where task has map and walk (picture paths), start: [x, y]
- * in map pixels and optionally places for the eating mission.
+ * in map pixels and optionally places for the eating mission or sneak for the bike mission.
  */
 export function createWalkmap({ task, key, progress, card }) {
   const [x, y] = task.start;
@@ -209,6 +214,7 @@ export function createWalkmap({ task, key, progress, card }) {
   addKeys(ctx);
   addJoystick(ctx);
   if (task.places) ctx.quest = addQuest({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
+  if (task.sneak) ctx.sneak = addSneak({ field: ctx.field, task, key, progress, card, moveHaris: (position) => (ctx.position = { ...position }) });
   start(ctx);
   return [ctx.field, ctx.quest?.log, ctx.quest?.hint].filter(Boolean);
 }
