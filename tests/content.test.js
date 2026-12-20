@@ -245,6 +245,14 @@ test("a whack game needs a target picture and named decoys (#397)", () => {
   assert.match(validateDoor(whack({ decoys: [{ image: "images/door-19/krakan.webp" }] })).join(), /decoys/);
 });
 
+test("a walkable map's sneak mission needs bikes and walkers with routes (#399)", () => {
+  const sneak = (value) => ({ door: 24, tasks: [{ id: "k", type: "walkmap", map: "images/door-17/map.png", walk: "images/door-17/walk.png", start: [1, 2], sneak: value }] });
+  assert.deepEqual(validateDoor(sneak({ bikes: [[5, 6]], walkers: [{ route: [[0, 0], [10, 0]], speed: 30, offset: 12 }] })), []);
+  assert.match(validateDoor(sneak({ bikes: [], walkers: [] })).join(), /sneak.bikes/);
+  assert.match(validateDoor(sneak({ bikes: [[5, 6]], walkers: [{ route: [[0, 0]] }] })).join(), /sneak.walkers/);
+  assert.match(validateDoor(sneak({ bikes: [[5.5, 6]], walkers: [] })).join(), /sneak.bikes/);
+});
+
 test("a picture quiz may leave out the question text (#377)", () => {
   assert.deepEqual(validateDoor(quizDoor({ question: undefined, image: "images/door-18/hexan.svg" })), []);
   assert.match(validateDoor(quizDoor({ question: "", image: "images/door-18/hexan.svg" })).join(), /question must be/);

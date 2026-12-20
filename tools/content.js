@@ -355,6 +355,19 @@ function validateWalkmap(task) {
   if (task.prompt !== undefined && !isNonEmptyString(task.prompt)) errors.push("prompt must be a non-empty string");
   if (task.places !== undefined) errors.push(...validatePlaces(task.places));
   if (task.milestones !== undefined && !validMilestones(task.milestones)) errors.push("milestones must map pickup, food, dessert and return to lists of texts");
+  if (task.sneak !== undefined) errors.push(...validateSneak(task.sneak));
+  return errors;
+}
+
+const isMapPoint = (point) => Array.isArray(point) && point.length === 2 && point.every((n) => Number.isInteger(n) && n >= 0);
+const isSneakWalker = (walker) => Array.isArray(walker?.route) && walker.route.length >= 2 && walker.route.every(isMapPoint)
+  && ["speed", "offset"].every((field) => walker[field] === undefined || (typeof walker[field] === "number" && walker[field] >= 0));
+
+/** The bike mission: bikes to puncture and people walking routes back and forth. */
+function validateSneak(sneak) {
+  const errors = [];
+  if (!(Array.isArray(sneak?.bikes) && sneak.bikes.length > 0 && sneak.bikes.every(isMapPoint))) errors.push("sneak.bikes must be a non-empty list of [x, y]");
+  if (!(Array.isArray(sneak?.walkers) && sneak.walkers.every(isSneakWalker))) errors.push("sneak.walkers must be a list of { route: [[x, y], ...] with at least two points, optionally speed and offset }");
   return errors;
 }
 

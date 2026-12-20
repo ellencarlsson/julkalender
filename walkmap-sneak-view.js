@@ -1,0 +1,155 @@
+/**
+ * Door 24's sneak mission on the walkable map: at night Haris punctures parked bikes by standing still next to
+ * them, while people walk the streets with torches. If one of them sees him, every bike is mended again and he
+ * starts over where he began.
+ */
+import { HERO_COLOURS, HERO_FRAMES } from "./lib/hero-sprite.js";
+import { facingFor } from "./lib/walkmap.js";
+import { standStill } from "./lib/walkmap-quest.js";
+import { SIGHT_HALF_ANGLE, SIGHT_RANGE, bikeInReach, readFlat, sees, walkerAt } from "./lib/walkmap-sneak.js";
+
+const WALK_SPEED = 26;
+const FRAME_SECONDS = 0.22;
+const SAFE_SECONDS = 2;
+const NIGHT = "rgba(6, 10, 32, 0.8)";
+const HARIS_LIGHT = 46;
+const MESSAGE_SECONDS = 3.5;
+
+// Other people in the street: Haris's pixel figure in other clothes and hair.
+const PEOPLE_COLOURS = [
+  { H: "#c9a15a", h: "#e0bf7a", J: "#7b2d3b", W: "#7b2d3b", P: "#2b2b33" },
+  { H: "#1a1a1a", h: "#333333", J: "#2f5d50", W: "#d9d9d9", P: "#3a3a46" },
+  { H: "#8c8c8c", h: "#b0b0b0", J: "#4b3b6b", W: "#4b3b6b", P: "#1f2a44" },
+  { H: "#6b3a1f", h: "#8a5230", J: "#b5651d", W: "#f2f2f2", P: "#262626" },
+].map((colours) => ({ ...HERO_COLOURS, ...colours }));
+
+const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
+
+function showMessage(sneak, text) {
+  sneak.message.textContent = text;
+  sneak.message.hidden = false;
+  clearTimeout(sneak.messageTimer);
+  sneak.messageTimer = setTimeout(() => (sneak.message.hidden = true), MESSAGE_SECONDS * 1000);
+}
+
+function renderCount(sneak) {
+  sneak.count.textContent = `Punkterade cyklar: ${sneak.flat.length} / ${sneak.bikes.length}`;
+}
+
+function people(sneak) {
+  return sneak.walkers.map((walker, index) => {
+    const at = walkerAt(walker.route, walker.offset + sneak.time * (walker.speed ?? WALK_SPEED));
+    return { ...at, facing: facingFor(at.direction, "down"), colours: PEOPLE_COLOURS[index % PEOPLE_COLOURS.length] };
+  });
+}
+
+async function save(sneak) {
+  await sneak.progress.saveCrossword?.(sneak.key, sneak.flat.map(String));
+  if (sneak.flat.length < sneak.bikes.length || sneak.progress.isCompleted(sneak.key)) return;
+  await sneak.progress.complete(sneak.key);
+  sneak.card.classList.add("task--done");
+}
+
+function puncture(sneak, index) {
+  sneak.flat = [...sneak.flat, index];
+  renderCount(sneak);
+  const left = sneak.bikes.length - sneak.flat.length;
+  showMessage(sneak, left === 0 ? "Pssst! Alla cyklar är punkterade. Bra smugit!" : `Pssst! Punktering. ${left} cyklar kvar.`);
+  save(sneak).catch(() => showMessage(sneak, "Kunde inte spara. Försök igen."));
+}
+
+/** Seen: the bikes are mended, Haris is sent back to where he began and nobody can see him for a moment. */
+function caught(sneak) {
+  sneak.flat = [];
+  sneak.safeUntil = sneak.time + SAFE_SECONDS;
+  sneak.moveHaris(sneak.start);
+  sneak.still = null;
+  renderCount(sneak);
+  showMessage(sneak, "Någon såg dig! Alla cyklar är lagade igen. Börja om från början.");
+  save(sneak).catch(() => {});
+}
+
+function update(sneak, position, seconds, isWalkable) {
+  sneak.time += seconds;
+  sneak.frame = Math.floor(sneak.time / FRAME_SECONDS) % 2;
+  if (sneak.flat.length === sneak.bikes.length) return;
+  if (sneak.time >= sneak.safeUntil && people(sneak).some((person) => sees(person, position, isWalkable))) return caught(sneak);
+  sneak.still = standStill(sneak.still, position, performance.now());
+  const bike = sneak.still.fire ? bikeInReach(sneak.bikes, sneak.flat, position) : -1;
+  if (bike >= 0) puncture(sneak, bike);
+}
+
+/** A parked bike, about 9 map pixels long; a punctured one has flat, pale tyres. */
+function drawBike(context, [x, y], flat, camera) {
+  const left = Math.round(x - camera.x - 4);
+  const top = Math.round(y - camera.y - 5);
+  context.fillStyle = flat ? "#9a9a9a" : "#d8d8d8";
+  const tyre = flat ? [[0, 4], [1, 4], [2, 4], [6, 4], [7, 4], [8, 4]] : [[1, 2], [0, 3], [2, 3], [1, 4], [7, 2], [6, 3], [8, 3], [7, 4]];
+  tyre.forEach(([dx, dy]) => context.fillRect(left + dx, top + dy, 1, 1));
+  context.fillStyle = "#7fb2f0";
+  [[1, 3], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 3], [3, 1], [6, 1], [7, 0]].forEach(([dx, dy]) => context.fillRect(left + dx, top + dy, 1, 1));
+  context.fillStyle = "#2a2a2a";
+  context.fillRect(left + 2, top, 2, 1);
+}
+
+function cone(context, person, camera) {
+  const angle = Math.atan2(person.direction.y, person.direction.x);
+  context.beginPath();
+  context.moveTo(person.x - camera.x, person.y - camera.y - 6);
+  context.arc(person.x - camera.x, person.y - camera.y - 6, SIGHT_RANGE, angle - SIGHT_HALF_ANGLE, angle + SIGHT_HALF_ANGLE);
+  context.closePath();
+}
+
+function lightAroundHaris(dark, camera, haris) {
+  const [x, y] = [haris.x - camera.x, haris.y - camera.y - 6];
+  const glow = dark.createRadialGradient(x, y, 4, x, y, HARIS_LIGHT);
+  glow.addColorStop(0, "rgba(0, 0, 0, 0.85)");
+  glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+  dark.fillStyle = glow;
+  dark.fillRect(0, 0, dark.canvas.width, dark.canvas.height);
+}
+
+/** Darkness over the map, with light around Haris and in front of every torch. */
+function drawNight(sneak, context, camera, haris) {
+  const { width, height } = context.canvas;
+  if (sneak.night.width !== width || sneak.night.height !== height) Object.assign(sneak.night, { width, height });
+  const dark = sneak.night.getContext("2d");
+  dark.globalCompositeOperation = "source-over";
+  dark.fillStyle = NIGHT;
+  dark.clearRect(0, 0, width, height);
+  dark.fillRect(0, 0, width, height);
+  dark.globalCompositeOperation = "destination-out";
+  lightAroundHaris(dark, camera, haris);
+  dark.fillStyle = "rgba(0, 0, 0, 0.75)";
+  people(sneak).forEach((person) => (cone(dark, person, camera), dark.fill()));
+  context.drawImage(sneak.night, 0, 0);
+  context.fillStyle = "rgba(255, 226, 140, 0.16)";
+  people(sneak).forEach((person) => (cone(context, person, camera), context.fill()));
+}
+
+/**
+ * options: { field, task, key, progress, card, moveHaris } where task.sneak has bikes ([x, y] each) and walkers
+ * ({ route: [[x, y], ...], speed?, offset? } each), and moveHaris(position) puts Haris somewhere.
+ * Returns: { update(position, seconds, isWalkable), drawNight(context, camera, haris), drawBikes(context, camera),
+ *   people() } for the map's game loop.
+ */
+export function addSneak({ field, task, key, progress, card, moveHaris }) {
+  const bikes = task.sneak.bikes;
+  const saved = progress.isCompleted(key) ? bikes.map((_, index) => index) : readFlat(progress.crosswordEntries?.(key), bikes.length);
+  const walkers = task.sneak.walkers.map((walker) => ({ offset: 0, ...walker }));
+  const [x, y] = task.start;
+  const sneak = { bikes, walkers, key, progress, card, moveHaris, flat: saved, time: 0, safeUntil: SAFE_SECONDS, frame: 0, still: null, start: { x, y } };
+  sneak.night = document.createElement("canvas");
+  sneak.message = Object.assign(element("p", "walkmap-message"), { hidden: true });
+  sneak.message.setAttribute("role", "status");
+  sneak.count = element("p", "walkmap-sneak-count");
+  field.append(sneak.count, sneak.message);
+  renderCount(sneak);
+  showMessage(sneak, saved.length === bikes.length ? "Alla cyklar är punkterade!" : "Stå still bredvid en cykel för att punktera den. Ingen får se dig!");
+  return {
+    update: (position, seconds, isWalkable) => update(sneak, position, seconds, isWalkable),
+    drawBikes: (context, camera) => bikes.forEach((bike, index) => drawBike(context, bike, sneak.flat.includes(index), camera)),
+    drawNight: (context, camera, haris) => drawNight(sneak, context, camera, haris),
+    people: () => people(sneak).map((person) => ({ frames: HERO_FRAMES, colours: person.colours, facing: person.facing, frame: sneak.frame, position: { x: person.x, y: person.y } })),
+  };
+}

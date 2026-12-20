@@ -5055,3 +5055,16 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
     margin-inline: -1rem;
   }
 }
+
+/* The bike mission's score, in the top-left corner of the night map. */
+.walkmap-sneak-count {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  margin: 0;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(10, 14, 36, 0.8);
+  color: var(--walkmap-text);
+  font: max(15px, 1.05rem) var(--hand-font);
+}
