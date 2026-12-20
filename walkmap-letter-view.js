@@ -81,9 +81,13 @@ function addStep(mission, step) {
   save(mission).catch(() => showMessage(mission, "Kunde inte spara. Försök igen."));
 }
 
+const letterRead = (mission) => mission.steps.includes(LETTER_STEP);
+
+/** Haris takes the letter with him once it is read, so it opens only the first time. */
 function openLetter(mission) {
+  if (letterRead(mission)) return;
   mission.show(mission.letter.text, "letter");
-  if (!mission.steps.includes(LETTER_STEP)) addStep(mission, LETTER_STEP);
+  addStep(mission, LETTER_STEP);
 }
 
 /** The repair lesson over the map; mending the bike earns the shop's thank-you note. */
@@ -106,7 +110,7 @@ function thinkAtHome(mission) {
 }
 
 function update(mission, position) {
-  mission.openButton.hidden = !canOpenLetter(mission.letter, position);
+  mission.openButton.hidden = letterRead(mission) || !canOpenLetter(mission.letter, position);
   mission.repairButton.hidden = mission.repairing || !repairWaiting(mission.shop, mission.steps, position);
   mission.still = standStill(mission.still, position, performance.now());
   if (!mission.still.fire) return;
@@ -125,16 +129,15 @@ function placeThought(mission, camera, haris) {
   mission.thought.style.top = `${canvas.offsetTop + (haris.y - THOUGHT_LIFT - camera.y) * scale}px`;
 }
 
-/** An envelope emoji with a soft pulsing glow until it has been opened. */
+/** An envelope emoji with a soft pulsing glow, gone once it has been read. */
 function drawLetter(mission, context, camera) {
+  if (letterRead(mission)) return;
   const [x, y] = [Math.round(mission.letter.at[0] - camera.x), Math.round(mission.letter.at[1] - camera.y)];
-  if (!mission.steps.includes(LETTER_STEP)) {
-    const wave = Math.sin((performance.now() / 1000 / GLOW_SECONDS) * 2 * Math.PI);
-    context.fillStyle = `rgba(255, 236, 150, ${0.55 + 0.3 * wave})`;
-    context.beginPath();
-    context.arc(x, y, GLOW_RADIUS + 2 * wave, 0, 2 * Math.PI);
-    context.fill();
-  }
+  const wave = Math.sin((performance.now() / 1000 / GLOW_SECONDS) * 2 * Math.PI);
+  context.fillStyle = `rgba(255, 236, 150, ${0.55 + 0.3 * wave})`;
+  context.beginPath();
+  context.arc(x, y, GLOW_RADIUS + 2 * wave, 0, 2 * Math.PI);
+  context.fill();
   context.font = `${ENVELOPE_SIZE}px sans-serif`;
   context.textAlign = "center";
   context.textBaseline = "middle";
