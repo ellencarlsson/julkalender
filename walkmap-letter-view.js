@@ -97,9 +97,8 @@ function startRepair(mission) {
   const done = () => {
     mission.repairing = false;
     addStep(mission, REPAIR_STEP);
-    mission.show(mission.shop.thanks, "letter");
   };
-  openRepair({ host: mission.field, onDone: done, onClose: () => (mission.repairing = false) });
+  openRepair({ onDone: done, onClose: () => (mission.repairing = false) });
 }
 
 function thinkAtHome(mission) {
@@ -189,7 +188,7 @@ function addControls(mission, getPosition) {
 
 /**
  * options: { field, task, key, progress, card, getPosition } where task.letter is { at: [x, y], text, intro? },
- * task.shop is { at: [x, y], name, message, thanks } and task.home is { at: [x, y], thought }.
+ * task.shop is { at: [x, y], name, message } and task.home is { at: [x, y], thought }.
  * Returns: { update(position), drawMarks(context, camera) } for the map's game loop.
  */
 export function addLetter({ field, task, key, progress, card, getPosition }) {
