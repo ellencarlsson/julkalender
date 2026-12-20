@@ -1,11 +1,11 @@
 /**
  * Door 22's outfit mission on the walkable map: Haris wakes up with a plan, works out where to get each missing
  * piece of a burglar outfit (no signs show where), and stands still outside each place to get it. A list on the
- * map shows only the pieces he has, each ticked; the door is done when he is fully dressed.
+ * map shows only the pieces he has, each ticked; fully dressed he walks home, which ends the door.
  */
 import { placeThought } from "./walkmap-letter-view.js";
 import { standStill } from "./lib/walkmap-quest.js";
-import { isDressed, isOn, pieceAt, readGot } from "./lib/walkmap-outfit.js";
+import { HOME_ROW, arrivedHome, isDressed, isHome, isOn, pieceAt, readGot } from "./lib/walkmap-outfit.js";
 
 const MESSAGE_SECONDS = 4;
 const THOUGHT_SECONDS = 9;
@@ -39,8 +39,8 @@ function renderList(mission) {
 }
 
 async function save(mission) {
-  await mission.progress.saveCrossword?.(mission.key, mission.got);
-  if (!isDressed(mission.items, mission.got) || mission.progress.isCompleted(mission.key)) return;
+  await mission.progress.saveCrossword?.(mission.key, [...mission.got, ...(mission.home ? [HOME_ROW] : [])]);
+  if (!mission.home || mission.progress.isCompleted(mission.key)) return;
   await mission.progress.complete(mission.key);
   mission.card.classList.add("task--done");
 }
@@ -53,15 +53,23 @@ function getPiece(mission, item) {
   save(mission).catch(() => showMessage(mission, "Kunde inte spara. Försök igen."));
 }
 
+function comeHome(mission) {
+  mission.home = true;
+  think(mission, mission.outfit.home.thought);
+  save(mission).catch(() => showMessage(mission, "Kunde inte spara. Försök igen."));
+}
+
 function update(mission, position) {
   mission.still = standStill(mission.still, position, performance.now());
   if (!mission.still.fire) return;
+  if (arrivedHome(mission.outfit, mission.got, mission.home, position)) return comeHome(mission);
   const item = pieceAt(mission.items, mission.got, position);
   if (item) getPiece(mission, item);
 }
 
 /**
- * options: { field, task, key, progress, card, getPosition } where task.outfit is { intro, done, items } and each
+ * options: { field, task, key, progress, card, getPosition } where task.outfit is { intro, done, home, items }, home
+ * is { at: [x, y], thought } and each
  * item is { id, name, image } with have: true when Haris owns it from the start, otherwise at: [x, y], place and
  * message for where he gets it.
  * Returns: { update(position), drawMarks(context, camera) } for the map's game loop.
@@ -69,7 +77,9 @@ function update(mission, position) {
 export function addOutfit({ field, task, key, progress, card, getPosition }) {
   const items = task.outfit.items;
   const mission = { field, outfit: task.outfit, items, key, progress, card, still: null };
-  mission.got = progress.isCompleted(key) ? items.map((item) => item.id) : readGot(items, progress.crosswordEntries?.(key));
+  const saved = progress.crosswordEntries?.(key);
+  mission.got = progress.isCompleted(key) ? items.map((item) => item.id) : readGot(items, saved);
+  mission.home = progress.isCompleted(key) || isHome(saved);
   mission.list = element("ul", "walkmap-outfit");
   mission.list.setAttribute("aria-label", "Bovkläder");
   mission.message = Object.assign(element("p", "walkmap-message"), { hidden: true });
