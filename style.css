@@ -5098,6 +5098,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   color: #2b2118;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   z-index: 3;
+  text-shadow: none;
 }
 
 .walkmap-letter[hidden] {
@@ -5187,6 +5188,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   text-align: center;
   z-index: 4;
+  text-shadow: none;
 }
 
 .walkmap-repair-title {
@@ -5215,21 +5217,6 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   background: #e9e1cb;
   touch-action: none;
   cursor: pointer;
-}
-
-.walkmap-repair-bubble {
-  animation: walkmap-repair-rise 1.4s ease-in infinite;
-}
-
-@keyframes walkmap-repair-rise {
-  from {
-    transform: translateY(0);
-    opacity: 0.9;
-  }
-  to {
-    transform: translateY(-42px);
-    opacity: 0;
-  }
 }
 
 .walkmap-repair-pump {
@@ -5313,6 +5300,7 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
   pointer-events: none;
   z-index: 2;
+  text-shadow: none;
 }
 
 .walkmap-thought::after {
