@@ -371,6 +371,7 @@ function outfitItemErrors(item, index) {
 
 function validateOutfit(outfit) {
   if (!(isPlainObject(outfit) && [outfit.intro, outfit.done].every(isNonEmptyString))) return ["outfit must have intro and done texts"];
+  if (!(isMapPoint(outfit.home?.at) && isNonEmptyString(outfit.home.thought))) return ["outfit.home must be { at: [x, y], thought }"];
   if (!Array.isArray(outfit.items) || outfit.items.length === 0) return ["outfit.items must be a non-empty list"];
   const ids = outfit.items.map((item) => item?.id);
   const duplicates = ids.length === new Set(ids).size ? [] : ["outfit item ids must be unique"];

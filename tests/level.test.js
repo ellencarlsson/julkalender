@@ -177,6 +177,7 @@ test("an outfit mission gives XP for each piece found before it is done", () => 
   const door = { tasks: [{ id: "bov", type: "walkmap", outfit: { items } }] };
   const progress = (rows) => ({ isCompleted: () => false, crosswordEntries: () => rows });
   assert.equal(doorXp(22, door, progress([])), 0);
-  assert.equal(Math.round(doorXp(22, door, progress(["mask"]))), 33);
-  assert.equal(Math.round(doorXp(22, door, progress(["mask", "troja"]))), 67);
+  assert.equal(doorXp(22, door, progress(["mask"])), 25);
+  assert.equal(doorXp(22, door, progress(["mask", "troja", "skor"])), 75);
+  assert.equal(doorXp(22, door, progress(["mask", "troja", "skor", "home"])), 100);
 });

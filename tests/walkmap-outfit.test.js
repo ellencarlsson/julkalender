@@ -1,7 +1,7 @@
 /** Tests for the outfit mission on the walkable map. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isDressed, isOn, outfitShare, pieceAt, readGot } from "../lib/walkmap-outfit.js";
+import { arrivedHome, isDressed, isOn, outfitShare, pieceAt, readGot } from "../lib/walkmap-outfit.js";
 
 const items = [
   { id: "mossa", have: true },
@@ -33,8 +33,18 @@ test("dressed once every piece is on", () => {
   assert.equal(isDressed(items, ["mask", "troja", "skor"]), true);
 });
 
-test("each got piece is an equal share of the mission", () => {
+test("each got piece and the walk home are equal shares of the mission", () => {
   assert.equal(outfitShare(items, []), 0);
-  assert.equal(outfitShare(items, ["mask"]), 1 / 3);
-  assert.equal(outfitShare(items, ["mask", "troja", "skor"]), 1);
+  assert.equal(outfitShare(items, ["mask"]), 1 / 4);
+  assert.equal(outfitShare(items, ["mask", "troja", "skor"]), 3 / 4);
+  assert.equal(outfitShare(items, ["mask", "troja", "skor", "home"]), 1);
+});
+
+test("he arrives home only when fully dressed and not home before", () => {
+  const outfit = { items, home: { at: [0, 0] } };
+  const all = ["mask", "troja", "skor"];
+  assert.equal(arrivedHome(outfit, all, false, { x: 10, y: 0 }), true);
+  assert.equal(arrivedHome(outfit, ["mask"], false, { x: 10, y: 0 }), false);
+  assert.equal(arrivedHome(outfit, all, true, { x: 10, y: 0 }), false);
+  assert.equal(arrivedHome(outfit, all, false, { x: 100, y: 0 }), false);
 });
