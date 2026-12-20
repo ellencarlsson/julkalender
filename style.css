@@ -5083,14 +5083,14 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   cursor: pointer;
 }
 
-/* Door 21's letter, opened over the map like a sheet of paper. */
+/* Door 21's letter: handwriting on a lined, folded sheet. The shop's notice uses plain paper. */
 .walkmap-letter {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   width: min(22rem, 86%);
-  max-height: 85%;
+  max-height: 88%;
   overflow-y: auto;
   padding: 1.2rem 1.3rem 1rem;
   border-radius: 0.4rem;
@@ -5106,11 +5106,47 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
 
 .walkmap-letter-text {
   margin: 0 0 1rem;
-  text-align: left;
   white-space: pre-line;
   font-family: "Georgia", serif;
   font-size: 1.05rem;
   line-height: 1.45;
+}
+
+.walkmap-letter--letter {
+  --letter-line: 2.1rem;
+  padding: 1.6rem 1.6rem 1.1rem 2.6rem;
+  border-radius: 2px;
+  background:
+    linear-gradient(to bottom, transparent 32.8%, rgba(120, 90, 50, 0.12) 33.3%, transparent 33.8%, transparent 65.8%, rgba(120, 90, 50, 0.12) 66.3%, transparent 66.8%),
+    linear-gradient(to right, transparent 1.9rem, rgba(196, 72, 64, 0.45) 1.9rem, rgba(196, 72, 64, 0.45) calc(1.9rem + 1px), transparent calc(1.9rem + 1px)),
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--letter-line) - 1px), rgba(90, 130, 180, 0.35) calc(var(--letter-line) - 1px), rgba(90, 130, 180, 0.35) var(--letter-line)),
+    #f8f1de;
+  background-position: 0 0, 0 0, 0 1.6rem, 0 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%) rotate(-2deg);
+  animation: walkmap-letter-unfold 0.45s ease-out;
+}
+
+.walkmap-letter--letter .walkmap-letter-text {
+  margin: 0 0 var(--letter-line);
+  text-align: left;
+  font-family: "Dancing Script", var(--hand-font), cursive;
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: var(--letter-line);
+  color: #1f2f5c;
+}
+
+.walkmap-letter--letter .walkmap-letter-signature {
+  margin-bottom: 0.6rem;
+  text-align: right;
+}
+
+@keyframes walkmap-letter-unfold {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-6deg) scaleY(0.3);
+  }
 }
 
 .walkmap-letter-close {
@@ -5124,4 +5160,172 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+.walkmap-letter--letter .walkmap-letter-close {
+  padding: 0.2rem 0;
+  background: none;
+  color: #6b5a44;
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+/* Door 21's bike repair lesson, over the map like the shop's notice. */
+.walkmap-repair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(24rem, 92%);
+  max-height: 94%;
+  overflow-y: auto;
+  padding: 0.9rem 1rem 0.8rem;
+  border-radius: 0.6rem;
+  background: #fbf7ec;
+  color: #2b2118;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  z-index: 4;
+}
+
+.walkmap-repair-title {
+  margin: 0 0 0.2rem;
+  font-family: "Dancing Script", var(--hand-font), cursive;
+  font-size: 1.6rem;
+}
+
+.walkmap-repair-counter {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #6b5a44;
+}
+
+.walkmap-repair-instruction {
+  margin: 0.3rem 0 0.5rem;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.walkmap-repair-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.4rem;
+  background: #e9e1cb;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.walkmap-repair-bubble {
+  animation: walkmap-repair-rise 1.4s ease-in infinite;
+}
+
+@keyframes walkmap-repair-rise {
+  from {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateY(-42px);
+    opacity: 0;
+  }
+}
+
+.walkmap-repair-pump {
+  margin-top: 0.6rem;
+}
+
+.walkmap-repair-pump[hidden] {
+  display: none;
+}
+
+.walkmap-repair-gauge {
+  position: relative;
+  height: 1rem;
+  margin-bottom: 0.6rem;
+  border-radius: 999px;
+  background: #d8cfb8;
+  overflow: hidden;
+}
+
+.walkmap-repair-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #8fc27a;
+}
+
+.walkmap-repair-needle {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: #2b2118;
+}
+
+.walkmap-repair-pump-button {
+  padding: 0.6rem 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: #2b2118;
+  color: #fbf7ec;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.1rem;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.walkmap-repair-feedback {
+  min-height: 1.3em;
+  margin: 0.5rem 0 0.3rem;
+  font-weight: 700;
+}
+
+.walkmap-repair-leave {
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: #6b5a44;
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Haris's thought at home, a speech bubble over his head. */
+.walkmap-thought {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  max-width: 15rem;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 1rem;
+  background: #fbf7ec;
+  color: #2b2118;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.walkmap-thought::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -0.5rem;
+  margin-left: -0.5rem;
+  border-width: 0.5rem 0.5rem 0;
+  border-style: solid;
+  border-color: #fbf7ec transparent transparent;
+}
+
+.walkmap-thought[hidden] {
+  display: none;
 }
