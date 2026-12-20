@@ -35,7 +35,7 @@ function wordList(ctx) {
 function markFound(ctx, index) {
   ctx.found.push(index);
   findWord(ctx.grid, ctx.task.words[index])?.forEach((cell) => cellButton(ctx, cell).classList.add("ws-cell--found"));
-  ctx.wordItems[index].classList.add("ws-word--found");
+  ctx.wordItems?.[index]?.classList.add("ws-word--found");
 }
 
 function setStart(ctx, cell) {
@@ -46,8 +46,10 @@ function setStart(ctx, cell) {
 
 const countText = (ctx) => `Hittade ${ctx.found.length} av ${ctx.task.words.length}`;
 
+// With hidden words the status is only a bare counter, so it gives nothing away (#400).
 function showProgress(ctx, note = "") {
-  ctx.status.textContent = allFound(ctx) ? `Du hittade alla ${ctx.task.words.length} orden!` : `${note}${countText(ctx)}`;
+  if (ctx.task.hideWords) ctx.status.textContent = `${ctx.found.length}/${ctx.task.words.length}`;
+  else ctx.status.textContent = allFound(ctx) ? `Du hittade alla ${ctx.task.words.length} orden!` : `${note}${countText(ctx)}`;
 }
 
 function onTap(ctx, cell) {
@@ -85,17 +87,18 @@ function savedFound({ task, key, progress }) {
  *
  * Args:
  *   options: { task, key, progress, card } with task.rows (one string of letters per grid row) and
- *     task.words (the words to find, written as they should be shown in the list).
+ *     task.words (the words to find, written as they should be shown in the list); task.hideWords
+ *     leaves the list out and shows only a "found/total" counter.
  * Returns:
  *   The elements to append to the card.
  */
 export function createWordSearch({ task, key, progress, card }) {
   const ctx = { task, key, progress, card, grid: gridLetters(task.rows), found: [], start: null };
   const grid = board(ctx);
-  const words = wordList(ctx);
+  const words = task.hideWords ? null : wordList(ctx);
   ctx.status = paragraph("task-status ws-status", "");
   ctx.status.setAttribute("role", "status");
   savedFound(ctx).forEach((index) => markFound(ctx, index));
   showProgress(ctx);
-  return [grid, ctx.status, words];
+  return [grid, ctx.status, words].filter(Boolean);
 }
