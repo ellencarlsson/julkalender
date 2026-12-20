@@ -5068,3 +5068,17 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   color: var(--walkmap-text);
   font: max(15px, 1.05rem) var(--hand-font);
 }
+
+.walkmap-sound {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0.25rem 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(10, 14, 36, 0.8);
+  color: var(--walkmap-text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}

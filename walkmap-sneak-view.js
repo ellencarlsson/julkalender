@@ -1,14 +1,17 @@
 /**
  * Door 24's sneak mission on the walkable map: at night Haris punctures parked bikes by standing still next to
- * them, while people walk the streets with torches. If one of them sees him, every bike is mended again and he
- * starts over where he began.
+ * them, while people walk the streets with torches and cars drive by with headlights. If one of them sees him,
+ * every bike is mended again and he starts over where he began.
  */
 import { HERO_COLOURS, HERO_FRAMES } from "./lib/hero-sprite.js";
 import { facingFor } from "./lib/walkmap.js";
 import { standStill } from "./lib/walkmap-quest.js";
-import { SIGHT_HALF_ANGLE, SIGHT_RANGE, bikeInReach, readFlat, sees, walkerAt } from "./lib/walkmap-sneak.js";
+import { createSneakSound } from "./sneak-sound.js";
+import { CAR_SIGHT_HALF_ANGLE, CAR_SIGHT_RANGE, SIGHT_HALF_ANGLE, SIGHT_RANGE, bikeInReach, readFlat, sees, walkerAt } from "./lib/walkmap-sneak.js";
 
 const WALK_SPEED = 26;
+const CAR_SPEED = 70;
+const CAR_COLOURS = ["#b33a3a", "#3a5fb3", "#e0e0e0", "#3a3a3a"];
 const FRAME_SECONDS = 0.22;
 const SAFE_SECONDS = 2;
 const NIGHT = "rgba(6, 10, 32, 0.8)";
@@ -43,6 +46,16 @@ function people(sneak) {
   });
 }
 
+function cars(sneak) {
+  return sneak.cars.map((car, index) => ({ ...walkerAt(car.route, car.offset + sneak.time * (car.speed ?? CAR_SPEED)), colour: CAR_COLOURS[index % CAR_COLOURS.length] }));
+}
+
+/** Who spots Haris, if anyone: "person", "car" or null. */
+function spotter(sneak, position, isWalkable) {
+  if (people(sneak).some((person) => sees(person, position, isWalkable))) return "person";
+  return cars(sneak).some((car) => sees(car, position, isWalkable, CAR_SIGHT_RANGE, CAR_SIGHT_HALF_ANGLE)) ? "car" : null;
+}
+
 async function save(sneak) {
   await sneak.progress.saveCrossword?.(sneak.key, sneak.flat.map(String));
   if (sneak.flat.length < sneak.bikes.length || sneak.progress.isCompleted(sneak.key)) return;
@@ -54,18 +67,20 @@ function puncture(sneak, index) {
   sneak.flat = [...sneak.flat, index];
   renderCount(sneak);
   const left = sneak.bikes.length - sneak.flat.length;
+  sneak.sound.hiss();
+  if (left === 0) sneak.sound.stop();
   showMessage(sneak, left === 0 ? "Pssst! Alla cyklar är punkterade. Bra smugit!" : `Pssst! Punktering. ${left} cyklar kvar.`);
   save(sneak).catch(() => showMessage(sneak, "Kunde inte spara. Försök igen."));
 }
 
 /** Seen: the bikes are mended, Haris is sent back to where he began and nobody can see him for a moment. */
-function caught(sneak) {
+function caught(sneak, by) {
   sneak.flat = [];
   sneak.safeUntil = sneak.time + SAFE_SECONDS;
   sneak.moveHaris(sneak.start);
   sneak.still = null;
   renderCount(sneak);
-  showMessage(sneak, "Någon såg dig! Alla cyklar är lagade igen. Börja om från början.");
+  showMessage(sneak, `${by === "car" ? "En bil såg dig!" : "Någon såg dig!"} Alla cyklar är lagade igen. Börja om från början.`);
   save(sneak).catch(() => {});
 }
 
@@ -73,7 +88,8 @@ function update(sneak, position, seconds, isWalkable) {
   sneak.time += seconds;
   sneak.frame = Math.floor(sneak.time / FRAME_SECONDS) % 2;
   if (sneak.flat.length === sneak.bikes.length) return;
-  if (sneak.time >= sneak.safeUntil && people(sneak).some((person) => sees(person, position, isWalkable))) return caught(sneak);
+  const by = sneak.time >= sneak.safeUntil ? spotter(sneak, position, isWalkable) : null;
+  if (by) return caught(sneak, by);
   sneak.still = standStill(sneak.still, position, performance.now());
   const bike = sneak.still.fire ? bikeInReach(sneak.bikes, sneak.flat, position) : -1;
   if (bike >= 0) puncture(sneak, bike);
@@ -92,12 +108,39 @@ function drawBike(context, [x, y], flat, camera) {
   context.fillRect(left + 2, top, 2, 1);
 }
 
-function cone(context, person, camera) {
-  const angle = Math.atan2(person.direction.y, person.direction.x);
+/** A small pixel car turned the way it drives, with headlights in front and rear lights behind. */
+function drawCar(context, car, camera) {
+  context.save();
+  context.translate(Math.round(car.x - camera.x), Math.round(car.y - camera.y));
+  context.rotate(Math.atan2(car.direction.y, car.direction.x));
+  context.fillStyle = car.colour;
+  context.fillRect(-7, -4, 14, 8);
+  context.fillStyle = "#1c2433";
+  context.fillRect(-3, -3, 6, 6);
+  context.fillStyle = "#fff3b0";
+  context.fillRect(6, -4, 2, 2);
+  context.fillRect(6, 2, 2, 2);
+  context.fillStyle = "#ff5a4a";
+  context.fillRect(-8, -4, 1, 2);
+  context.fillRect(-8, 2, 1, 2);
+  context.restore();
+}
+
+// People hold their torch at chest height; a car's headlights sit at its middle.
+function cone(context, viewer, camera, { range = SIGHT_RANGE, halfAngle = SIGHT_HALF_ANGLE, lift = 6 } = {}) {
+  const angle = Math.atan2(viewer.direction.y, viewer.direction.x);
+  const [x, y] = [viewer.x - camera.x, viewer.y - camera.y - lift];
   context.beginPath();
-  context.moveTo(person.x - camera.x, person.y - camera.y - 6);
-  context.arc(person.x - camera.x, person.y - camera.y - 6, SIGHT_RANGE, angle - SIGHT_HALF_ANGLE, angle + SIGHT_HALF_ANGLE);
+  context.moveTo(x, y);
+  context.arc(x, y, range, angle - halfAngle, angle + halfAngle);
   context.closePath();
+}
+
+const HEADLIGHTS = { range: CAR_SIGHT_RANGE, halfAngle: CAR_SIGHT_HALF_ANGLE, lift: 0 };
+
+function fillCones(sneak, context, camera) {
+  people(sneak).forEach((person) => (cone(context, person, camera), context.fill()));
+  cars(sneak).forEach((car) => (cone(context, car, camera, HEADLIGHTS), context.fill()));
 }
 
 function lightAroundHaris(dark, camera, haris) {
@@ -121,34 +164,56 @@ function drawNight(sneak, context, camera, haris) {
   dark.globalCompositeOperation = "destination-out";
   lightAroundHaris(dark, camera, haris);
   dark.fillStyle = "rgba(0, 0, 0, 0.75)";
-  people(sneak).forEach((person) => (cone(dark, person, camera), dark.fill()));
+  fillCones(sneak, dark, camera);
   context.drawImage(sneak.night, 0, 0);
   context.fillStyle = "rgba(255, 226, 140, 0.16)";
-  people(sneak).forEach((person) => (cone(context, person, camera), context.fill()));
+  fillCones(sneak, context, camera);
+}
+
+const SOUND_LABELS = { on: "Ljud: på", off: "Ljud: av" };
+
+/** Sound starts on the first tap or key press on the map, as browsers require, and stops once every bike is flat. */
+function addSound(sneak, field) {
+  sneak.sound = createSneakSound(() => field.isConnected && sneak.flat.length < sneak.bikes.length);
+  const button = element("button", "walkmap-sound", SOUND_LABELS.on);
+  button.type = "button";
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    button.textContent = sneak.sound.toggleMute() ? SOUND_LABELS.off : SOUND_LABELS.on;
+  });
+  ["pointerdown", "keydown"].forEach((type) => field.addEventListener(type, () => sneak.sound.start()));
+  field.append(button);
+}
+
+function drawLit(sneak, context, camera) {
+  sneak.bikes.forEach((bike, index) => drawBike(context, bike, sneak.flat.includes(index), camera));
+  cars(sneak).forEach((car) => drawCar(context, car, camera));
 }
 
 /**
  * options: { field, task, key, progress, card, moveHaris } where task.sneak has bikes ([x, y] each) and walkers
- * ({ route: [[x, y], ...], speed?, offset? } each), and moveHaris(position) puts Haris somewhere.
- * Returns: { update(position, seconds, isWalkable), drawNight(context, camera, haris), drawBikes(context, camera),
- *   people() } for the map's game loop.
+ * ({ route: [[x, y], ...], speed?, offset? } each), optionally cars (the same as walkers), and moveHaris(position)
+ * puts Haris somewhere.
+ * Returns: { update(position, seconds, isWalkable), drawNight(context, camera, haris), drawLit(context, camera),
+ *   people() } for the map's game loop; drawLit draws the bikes and cars above the darkness.
  */
 export function addSneak({ field, task, key, progress, card, moveHaris }) {
   const bikes = task.sneak.bikes;
   const saved = progress.isCompleted(key) ? bikes.map((_, index) => index) : readFlat(progress.crosswordEntries?.(key), bikes.length);
-  const walkers = task.sneak.walkers.map((walker) => ({ offset: 0, ...walker }));
+  const [walkers, cars] = [task.sneak.walkers, task.sneak.cars ?? []].map((movers) => movers.map((mover) => ({ offset: 0, ...mover })));
   const [x, y] = task.start;
-  const sneak = { bikes, walkers, key, progress, card, moveHaris, flat: saved, time: 0, safeUntil: SAFE_SECONDS, frame: 0, still: null, start: { x, y } };
+  const sneak = { bikes, walkers, cars, key, progress, card, moveHaris, flat: saved, time: 0, safeUntil: SAFE_SECONDS, frame: 0, still: null, start: { x, y } };
   sneak.night = document.createElement("canvas");
   sneak.message = Object.assign(element("p", "walkmap-message"), { hidden: true });
   sneak.message.setAttribute("role", "status");
   sneak.count = element("p", "walkmap-sneak-count");
   field.append(sneak.count, sneak.message);
+  addSound(sneak, field);
   renderCount(sneak);
   showMessage(sneak, saved.length === bikes.length ? "Alla cyklar är punkterade!" : "Stå still bredvid en cykel för att punktera den. Ingen får se dig!");
   return {
     update: (position, seconds, isWalkable) => update(sneak, position, seconds, isWalkable),
-    drawBikes: (context, camera) => bikes.forEach((bike, index) => drawBike(context, bike, sneak.flat.includes(index), camera)),
+    drawLit: (context, camera) => drawLit(sneak, context, camera),
     drawNight: (context, camera, haris) => drawNight(sneak, context, camera, haris),
     people: () => people(sneak).map((person) => ({ frames: HERO_FRAMES, colours: person.colours, facing: person.facing, frame: sneak.frame, position: { x: person.x, y: person.y } })),
   };

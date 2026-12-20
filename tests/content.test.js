@@ -251,6 +251,8 @@ test("a walkable map's sneak mission needs bikes and walkers with routes (#399)"
   assert.match(validateDoor(sneak({ bikes: [], walkers: [] })).join(), /sneak.bikes/);
   assert.match(validateDoor(sneak({ bikes: [[5, 6]], walkers: [{ route: [[0, 0]] }] })).join(), /sneak.walkers/);
   assert.match(validateDoor(sneak({ bikes: [[5.5, 6]], walkers: [] })).join(), /sneak.bikes/);
+  assert.deepEqual(validateDoor(sneak({ bikes: [[5, 6]], walkers: [], cars: [{ route: [[0, 0], [90, 0]], speed: 70 }] })), []);
+  assert.match(validateDoor(sneak({ bikes: [[5, 6]], walkers: [], cars: [{ route: [[0, 0]] }] })).join(), /sneak.cars/);
 });
 
 test("a picture quiz may leave out the question text (#377)", () => {

@@ -74,7 +74,7 @@ function draw(ctx) {
   const camera = cameraOrigin(ctx.position, ctx.view, ctx.map);
   context.drawImage(ctx.map, camera.x, camera.y, width, height, 0, 0, width, height);
   ctx.sneak?.drawNight(context, camera, ctx.position);
-  ctx.sneak?.drawBikes(context, camera);
+  ctx.sneak?.drawLit(context, camera);
   walkers(ctx).forEach((walker) => drawWalker(context, walker, camera));
 }
 

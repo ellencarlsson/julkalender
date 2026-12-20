@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BIKE_REACH, SIGHT_RANGE, bikeInReach, readFlat, routeLength, sees, walkerAt } from "../lib/walkmap-sneak.js";
+import { BIKE_REACH, CAR_SIGHT_HALF_ANGLE, CAR_SIGHT_RANGE, SIGHT_RANGE, bikeInReach, readFlat, routeLength, sees, walkerAt } from "../lib/walkmap-sneak.js";
 
 const route = [[0, 0], [100, 0], [100, 50]];
 
@@ -20,6 +20,15 @@ test("a person sees what is close and in front, not behind them or behind a hous
   assert.ok(!sees(viewer, { x: -10, y: 0 }));
   assert.ok(!sees(viewer, { x: 10, y: 20 }));
   assert.ok(!sees(viewer, { x: 30, y: 0 }, (x) => x < 15 || x > 20));
+});
+
+test("a car's headlights reach further but in a narrower cone (#401)", () => {
+  const car = { x: 0, y: 0, direction: { x: 1, y: 0 } };
+  const headlights = (target) => sees(car, target, undefined, CAR_SIGHT_RANGE, CAR_SIGHT_HALF_ANGLE);
+  assert.ok(headlights({ x: CAR_SIGHT_RANGE - 1, y: 0 }));
+  assert.ok(!sees(car, { x: CAR_SIGHT_RANGE - 1, y: 0 }));
+  assert.ok(!headlights({ x: 20, y: 20 }));
+  assert.ok(sees(car, { x: 20, y: 15 }));
 });
 
 test("only a bike that is close and still whole can be punctured", () => {
