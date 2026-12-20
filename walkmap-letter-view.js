@@ -8,6 +8,8 @@ import { standStill } from "./lib/walkmap-quest.js";
 
 const OPEN_KEYS = new Set([" ", "e", "E"]);
 const GLOW_SECONDS = 1.2;
+// In map pixels; the map is drawn two or so screen pixels per map pixel.
+const ENVELOPE_SIZE = 14;
 const MESSAGE_SECONDS = 4;
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
@@ -65,22 +67,22 @@ function update(mission, position) {
   mission.show(mission.shop.message);
 }
 
-/** A white envelope with a soft pulsing glow until it has been opened. */
+/** An envelope emoji with a soft pulsing glow until it has been opened. */
 function drawLetter(mission, context, camera) {
   const [x, y] = [Math.round(mission.letter.at[0] - camera.x), Math.round(mission.letter.at[1] - camera.y)];
   if (!mission.steps.includes(LETTER_STEP)) {
     const pulse = 0.35 + 0.25 * Math.sin((performance.now() / 1000 / GLOW_SECONDS) * 2 * Math.PI);
     context.fillStyle = `rgba(255, 236, 150, ${pulse})`;
     context.beginPath();
-    context.arc(x, y, 9, 0, 2 * Math.PI);
+    context.arc(x, y, 11, 0, 2 * Math.PI);
     context.fill();
   }
-  context.fillStyle = "#3a3a46";
-  context.fillRect(x - 5, y - 4, 10, 7);
-  context.fillStyle = "#fbf7ec";
-  context.fillRect(x - 4, y - 3, 8, 5);
-  context.fillStyle = "#b84a3a";
-  [[-3, -3], [-2, -2], [-1, -1], [0, -1], [1, -2], [2, -3]].forEach(([dx, dy]) => context.fillRect(x + dx, y + dy, 1, 1));
+  context.font = `${ENVELOPE_SIZE}px sans-serif`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  // Colour emoji take their opacity from the fill, so it must not be the glow's see-through yellow.
+  context.fillStyle = "#000000";
+  context.fillText("✉️", x, y);
 }
 
 /** The shop's sign: a small wrench board with its name above, readable from a little way off. */
