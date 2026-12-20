@@ -1,9 +1,10 @@
 /**
  * Door 21's letter mission on the walkable map: Haris opens the letter lying at home (tap it, the button or
- * Space/E), then walks to the shop it is about and stands still outside it, which tells the rest of the story
- * and completes the door.
+ * Space/E), walks to the shop it is about and stands still outside it, learns to mend a puncture there, gets a
+ * thank-you note, and last walks home, where a thought bubble ends the door.
  */
-import { LETTER_STEP, SHOP_STEP, arrivedAtShop, canOpenLetter, readSteps, tappedLetter } from "./lib/walkmap-letter.js";
+import { HOME_STEP, LETTER_STEP, REPAIR_STEP, SHOP_STEP, STEP_ORDER, arrivedAtShop, arrivedHome, canOpenLetter, readSteps, repairWaiting, tappedLetter } from "./lib/walkmap-letter.js";
+import { openRepair } from "./repair-view.js";
 import { standStill } from "./lib/walkmap-quest.js";
 
 const OPEN_KEYS = new Set([" ", "e", "E"]);
@@ -13,6 +14,9 @@ const ENVELOPE_SIZE = 14;
 // Wider than the emoji, so the blinking glow shows around it.
 const GLOW_RADIUS = 14;
 const MESSAGE_SECONDS = 4;
+const THOUGHT_SECONDS = 9;
+// The bubble sits this many map pixels above Haris's feet, over his head.
+const THOUGHT_LIFT = 18;
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
 
@@ -36,7 +40,8 @@ function paragraphs(text, kind) {
 
 /**
  * The opened letter, as handwriting on a lined, folded sheet, or the shop's notice on plain paper.
- * show(text, kind) opens it with kind "letter" or "notice"; its button puts it away.
+ * show(text, kind, afterClose?) opens it with kind "letter" or "notice"; its button puts it away and then calls
+ * afterClose.
  */
 function paper(mission) {
   const sheet = Object.assign(element("div", "walkmap-letter"), { hidden: true });
@@ -48,9 +53,13 @@ function paper(mission) {
     event.stopPropagation();
     sheet.hidden = true;
     mission.field.focus();
+    const next = mission.afterClose;
+    mission.afterClose = null;
+    next?.();
   });
   sheet.append(body, close);
-  mission.show = (text, kind) => {
+  mission.show = (text, kind, afterClose = null) => {
+    mission.afterClose = afterClose;
     sheet.className = `walkmap-letter walkmap-letter--${kind}`;
     body.replaceChildren(...paragraphs(text, kind));
     close.textContent = CLOSE_LABELS[kind];
@@ -62,7 +71,7 @@ function paper(mission) {
 
 async function save(mission) {
   await mission.progress.saveCrossword?.(mission.key, mission.steps);
-  if (!mission.steps.includes(SHOP_STEP) || mission.progress.isCompleted(mission.key)) return;
+  if (!mission.steps.includes(HOME_STEP) || mission.progress.isCompleted(mission.key)) return;
   await mission.progress.complete(mission.key);
   mission.card.classList.add("task--done");
 }
@@ -77,12 +86,43 @@ function openLetter(mission) {
   if (!mission.steps.includes(LETTER_STEP)) addStep(mission, LETTER_STEP);
 }
 
+/** The repair lesson over the map; mending the bike earns the shop's thank-you note. */
+function startRepair(mission) {
+  if (mission.repairing) return;
+  mission.repairing = true;
+  const done = () => {
+    mission.repairing = false;
+    addStep(mission, REPAIR_STEP);
+    mission.show(mission.shop.thanks, "letter");
+  };
+  openRepair({ host: mission.field, onDone: done, onClose: () => (mission.repairing = false) });
+}
+
+function thinkAtHome(mission) {
+  addStep(mission, HOME_STEP);
+  mission.thought.textContent = mission.home.thought;
+  mission.thought.hidden = false;
+  setTimeout(() => (mission.thought.hidden = true), THOUGHT_SECONDS * 1000);
+}
+
 function update(mission, position) {
   mission.openButton.hidden = !canOpenLetter(mission.letter, position);
+  mission.repairButton.hidden = mission.repairing || !repairWaiting(mission.shop, mission.steps, position);
   mission.still = standStill(mission.still, position, performance.now());
-  if (!mission.still.fire || !arrivedAtShop(mission.shop, mission.steps, position)) return;
+  if (!mission.still.fire) return;
+  if (arrivedHome(mission.home, mission.steps, position)) return thinkAtHome(mission);
+  if (!arrivedAtShop(mission.shop, mission.steps, position)) return;
   addStep(mission, SHOP_STEP);
-  mission.show(mission.shop.message, "notice");
+  mission.show(mission.shop.message, "notice", () => startRepair(mission));
+}
+
+/** Keeps the thought bubble over Haris's head as the map scrolls. */
+function placeThought(mission, camera, haris) {
+  if (mission.thought.hidden) return;
+  const canvas = mission.field.querySelector("canvas");
+  const scale = canvas.clientWidth / canvas.width;
+  mission.thought.style.left = `${canvas.offsetLeft + (haris.x - camera.x) * scale}px`;
+  mission.thought.style.top = `${canvas.offsetTop + (haris.y - THOUGHT_LIFT - camera.y) * scale}px`;
 }
 
 /** An envelope emoji with a soft pulsing glow until it has been opened. */
@@ -131,6 +171,8 @@ function tapSpot(canvas, camera, event) {
 function addControls(mission, getPosition) {
   mission.openButton = Object.assign(element("button", "walkmap-knock", "Öppna brevet"), { type: "button", hidden: true });
   mission.openButton.addEventListener("click", () => openLetter(mission));
+  mission.repairButton = Object.assign(element("button", "walkmap-knock", "Laga cykeln"), { type: "button", hidden: true });
+  mission.repairButton.addEventListener("click", () => startRepair(mission));
   mission.field.addEventListener("keydown", (event) => {
     if (!OPEN_KEYS.has(event.key) || event.repeat || !canOpenLetter(mission.letter, getPosition())) return;
     event.preventDefault();
@@ -143,22 +185,25 @@ function addControls(mission, getPosition) {
 }
 
 /**
- * options: { field, task, key, progress, card, getPosition } where task.letter is { at: [x, y], text, intro? }
- * and task.shop is { at: [x, y], name, message }.
+ * options: { field, task, key, progress, card, getPosition } where task.letter is { at: [x, y], text, intro? },
+ * task.shop is { at: [x, y], name, message, thanks } and task.home is { at: [x, y], thought }.
  * Returns: { update(position), drawMarks(context, camera) } for the map's game loop.
  */
 export function addLetter({ field, task, key, progress, card, getPosition }) {
-  const mission = { field, letter: task.letter, shop: task.shop, key, progress, card, still: null };
-  mission.steps = progress.isCompleted(key) ? [LETTER_STEP, SHOP_STEP] : readSteps(progress.crosswordEntries?.(key));
+  const mission = { field, letter: task.letter, shop: task.shop, home: task.home, key, progress, card, still: null };
+  mission.steps = progress.isCompleted(key) ? STEP_ORDER : readSteps(progress.crosswordEntries?.(key));
   mission.message = Object.assign(element("p", "walkmap-message"), { hidden: true });
   mission.message.setAttribute("role", "status");
   addControls(mission, getPosition);
-  field.append(mission.message, mission.openButton, paper(mission));
+  mission.thought = Object.assign(element("p", "walkmap-thought"), { hidden: true });
+  mission.thought.setAttribute("role", "status");
+  field.append(mission.message, mission.openButton, mission.repairButton, mission.thought, paper(mission));
   if (!mission.steps.length && task.letter.intro) showMessage(mission, task.letter.intro);
   return {
     update: (position) => update(mission, position),
     drawMarks(context, camera) {
       mission.camera = camera;
+      placeThought(mission, camera, getPosition());
       drawShop(mission, context, camera);
       drawLetter(mission, context, camera);
     },

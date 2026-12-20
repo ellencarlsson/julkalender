@@ -356,16 +356,17 @@ function validateWalkmap(task) {
   if (task.places !== undefined) errors.push(...validatePlaces(task.places));
   if (task.milestones !== undefined && !validMilestones(task.milestones)) errors.push("milestones must map pickup, food, dessert and return to lists of texts");
   if (task.sneak !== undefined) errors.push(...validateSneak(task.sneak));
-  if (task.letter !== undefined || task.shop !== undefined) errors.push(...validateLetter(task));
+  if (task.letter !== undefined || task.shop !== undefined || task.home !== undefined) errors.push(...validateLetter(task));
   return errors;
 }
 
-/** The letter mission: a letter at home to open and the shop it sends Haris to. */
-function validateLetter({ letter, shop }) {
+/** The letter mission: a letter at home to open, the shop it sends Haris to and his home to walk back to. */
+function validateLetter({ letter, shop, home }) {
   const errors = [];
   const optionalText = (value) => value === undefined || isNonEmptyString(value);
   if (!(isMapPoint(letter?.at) && isNonEmptyString(letter.text) && optionalText(letter.intro))) errors.push("letter must be { at: [x, y], text, intro? }");
-  if (!(isMapPoint(shop?.at) && isNonEmptyString(shop.name) && isNonEmptyString(shop.message))) errors.push("shop must be { at: [x, y], name, message }");
+  if (!(isMapPoint(shop?.at) && [shop.name, shop.message, shop.thanks].every(isNonEmptyString))) errors.push("shop must be { at: [x, y], name, message, thanks }");
+  if (!(isMapPoint(home?.at) && isNonEmptyString(home.thought))) errors.push("home must be { at: [x, y], thought }");
   return errors;
 }
 
