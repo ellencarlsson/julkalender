@@ -429,6 +429,7 @@ function validateWordSearch(task) {
   const words = Array.isArray(task.words) && task.words.length > 0 && task.words.every(isNonEmptyString) ? task.words : null;
   if (!words) return ["words must be a list of words to find"];
   if (task.hideWords !== undefined && typeof task.hideWords !== "boolean") return ["hideWords must be true or false"];
+  if (task.wordHints !== undefined && typeof task.wordHints !== "boolean") return ["wordHints must be true or false"];
   return words.filter((word) => !findWord(grid, word)).map((word) => `word "${word}" is not in the grid`);
 }
 

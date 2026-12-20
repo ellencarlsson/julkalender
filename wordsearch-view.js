@@ -4,7 +4,8 @@
  * words are saved as they are found, and the last one completes the task.
  */
 import { decodeFound, encodeFound } from "./lib/grouping.js";
-import { findWord, gridLetters, lineCells, wordIndexAt } from "./lib/wordsearch.js";
+import { findWord, gridLetters, lineCells, wordHintSteps, wordIndexAt } from "./lib/wordsearch.js";
+import { createQuizHint } from "./quiz-hint.js";
 import { paragraph } from "./task-ui.js";
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
@@ -70,6 +71,7 @@ async function save(ctx) {
   try {
     await ctx.progress.saveCrossword(ctx.key, encodeFound(ctx.found));
     if (!allFound(ctx)) return;
+    ctx.hint?.remove();
     await ctx.progress.complete(ctx.key);
     ctx.card.classList.add("task--done");
   } catch {
@@ -82,13 +84,21 @@ function savedFound({ task, key, progress }) {
   return decodeFound(progress.crosswordEntries?.(key), task.words.length);
 }
 
+/** The chokladboll that tells one word not found yet; the player still has to find it. */
+function wordHint(ctx) {
+  const isBought = (key) => ctx.progress.isWordRevealed?.(key) ?? false;
+  const steps = () => wordHintSteps(ctx.task.words, ctx.found, ctx.key, isBought);
+  return createQuizHint({ task: ctx.task, key: ctx.key, progress: ctx.progress, steps });
+}
+
 /**
  * Builds a word search task.
  *
  * Args:
  *   options: { task, key, progress, card } with task.rows (one string of letters per grid row) and
  *     task.words (the words to find, written as they should be shown in the list); task.hideWords
- *     leaves the list out and shows only a "found/total" counter.
+ *     leaves the list out and shows only a "found/total" counter; task.wordHints adds a chokladboll
+ *     that tells one word not found yet.
  * Returns:
  *   The elements to append to the card.
  */
@@ -100,5 +110,6 @@ export function createWordSearch({ task, key, progress, card }) {
   ctx.status.setAttribute("role", "status");
   savedFound(ctx).forEach((index) => markFound(ctx, index));
   showProgress(ctx);
-  return [grid, ctx.status, words].filter(Boolean);
+  ctx.hint = task.wordHints && !allFound(ctx) ? wordHint(ctx) : null;
+  return [ctx.hint, grid, ctx.status, words].filter(Boolean);
 }
