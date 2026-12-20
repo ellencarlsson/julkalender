@@ -342,6 +342,12 @@ test("a grouping picture may be tall, a text item may not", () => {
   assert.match(validateDoor(door({ text: "a", tall: true })).join(), /tall must be true or false on a picture/);
 });
 
+test("a word search may hide its word list with a boolean", () => {
+  const door = (hideWords) => ({ door: 21, tasks: [{ id: "w", type: "wordsearch", rows: ["AB", "CD"], words: ["AB"], hideWords }] });
+  assert.deepEqual(validateDoor(door(true)), []);
+  assert.match(validateDoor(door("ja")).join(), /hideWords must be true or false/);
+});
+
 test("svg images are accepted", () => {
   assert.deepEqual(validateDoor(quizDoor({ image: "images/door-22/butan.svg", alt: "Butan" })), []);
 });
