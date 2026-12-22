@@ -9,11 +9,12 @@ import { HERO_COLOURS, HERO_FRAMES } from "./lib/hero-sprite.js";
 import { facingFor } from "./lib/walkmap.js";
 import { standStill } from "./lib/walkmap-quest.js";
 import { walkerAt } from "./lib/walkmap-sneak.js";
-import { GUIDE_REACH, GUIDE_ROW, HOME_ROW, arrivedHome, isDressed, isHome, isOn, metGuide, outfitHintSteps, pieceAt, readGot } from "./lib/walkmap-outfit.js";
+import { GUIDE_REACH, GUIDE_ROW, HOME_ROW, TIP_ROW, arrivedHome, atTip, gotTip, isDressed, isHome, isOn, metGuide, outfitHintSteps, pieceAt, readGot } from "./lib/walkmap-outfit.js";
 import { createQuizHint } from "./quiz-hint.js";
 
 const MESSAGE_SECONDS = 4;
 const GUIDE_SECONDS = 8;
+const TIP_SECONDS = 20;
 const THOUGHT_SECONDS = 9;
 const GUIDE_SPEED = 30;
 const GUIDE_FRAME_SECONDS = 0.22;
@@ -51,7 +52,8 @@ function renderList(mission) {
 }
 
 async function save(mission) {
-  const rows = [...mission.got, ...(mission.met ? [GUIDE_ROW] : []), ...(mission.home ? [HOME_ROW] : [])];
+  const flags = [[mission.met, GUIDE_ROW], [mission.tipped, TIP_ROW], [mission.home, HOME_ROW]];
+  const rows = [...mission.got, ...flags.filter(([on]) => on).map(([, row]) => row)];
   await mission.progress.saveCrossword?.(mission.key, rows);
   if (!mission.home || mission.progress.isCompleted(mission.key)) return;
   await mission.progress.complete(mission.key);
@@ -96,13 +98,22 @@ function meetGuide(mission, position) {
   save(mission).catch(() => showMessage(mission, "Kunde inte spara. Försök igen."));
 }
 
+/** Standing at the tip place after meeting the guide shows the tip; it shows again on every later stop there. */
+function hearTip(mission) {
+  showMessage(mission, mission.outfit.tip.says, TIP_SECONDS);
+  if (mission.tipped) return;
+  mission.tipped = true;
+  save(mission).catch(() => showMessage(mission, "Kunde inte spara. Försök igen."));
+}
+
 function update(mission, position) {
   if (mission.outfit.guide) meetGuide(mission, position);
   mission.still = standStill(mission.still, position, performance.now());
   if (!mission.still.fire) return;
   if (arrivedHome(mission.outfit, mission.got, mission.home, position)) return comeHome(mission);
-  const item = pieceAt(mission.items, mission.got, position, mission.met);
-  if (item) getPiece(mission, item);
+  const item = pieceAt(mission.items, mission.got, position, { guide: mission.met, tip: mission.tipped });
+  if (item) return getPiece(mission, item);
+  if (atTip(mission.outfit.tip, mission.met || !mission.outfit.guide, position)) hearTip(mission);
 }
 
 /** The chokladboll that tells, one hint at a time, where to look for a piece not got yet. */
@@ -116,9 +127,9 @@ function outfitHint(mission, task) {
 /**
  * options: { field, task, key, progress, card, getPosition } where task.outfit is { intro, done, home, items }, home
  * is { at: [x, y], thought }, hints (optional) is [{ piece, text }] for the chokladboll, guide (optional) is
- * { route: [[x, y], ...], says, speed? } and each
+ * { route: [[x, y], ...], says, speed? }, tip (optional) is { at: [x, y], says } heard after the guide, and each
  * item is { id, name, image } with have: true when Haris owns it from the start, otherwise at: [x, y], place and
- * message for where he gets it, and afterGuide: true when it can only be found after meeting the guide.
+ * message for where he gets it, and afterGuide or afterTip: true when it can only be found after meeting the guide or hearing the tip.
  * Returns: { update(position), drawMarks(context, camera), people(), hint } for the map's game loop; people() gives
  * the guide to draw, and hint is the chokladboll element to show with the map, or null.
  */
@@ -129,6 +140,7 @@ export function addOutfit({ field, task, key, progress, card, getPosition }) {
   mission.got = progress.isCompleted(key) ? items.map((item) => item.id) : readGot(items, saved);
   mission.home = progress.isCompleted(key) || isHome(saved);
   mission.met = progress.isCompleted(key) || metGuide(saved);
+  mission.tipped = progress.isCompleted(key) || gotTip(saved);
   mission.list = element("ul", "walkmap-outfit");
   mission.list.setAttribute("aria-label", "Saker");
   mission.message = Object.assign(element("p", "walkmap-message"), { hidden: true });
