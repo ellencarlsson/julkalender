@@ -369,6 +369,15 @@ function outfitItemErrors(item, index) {
   return isMapPoint(item.at) && [item.place, item.message].every(isNonEmptyString) ? [] : [`${where} needs have: true or at: [x, y], place and message`];
 }
 
+function guideErrors(outfit) {
+  const guide = outfit.guide;
+  const needsGuide = outfit.items.some((item) => item?.afterGuide !== undefined && item.afterGuide !== false);
+  if (guide === undefined) return needsGuide ? ["afterGuide needs an outfit.guide"] : [];
+  const route = Array.isArray(guide?.route) && guide.route.length >= 2 && guide.route.every(isMapPoint);
+  const speed = guide?.speed === undefined || (Number.isFinite(guide.speed) && guide.speed > 0);
+  return route && speed && isNonEmptyString(guide.says) ? [] : ["outfit.guide must be { route: [[x, y], ...], says, speed? }"];
+}
+
 function validateOutfit(outfit) {
   if (!(isPlainObject(outfit) && [outfit.intro, outfit.done].every(isNonEmptyString))) return ["outfit must have intro and done texts"];
   if (!(isMapPoint(outfit.home?.at) && isNonEmptyString(outfit.home.thought))) return ["outfit.home must be { at: [x, y], thought }"];
@@ -378,7 +387,7 @@ function validateOutfit(outfit) {
   const toGet = new Set(outfit.items.filter((item) => item?.have !== true).map((item) => item?.id));
   const validHint = (hint) => isPlainObject(hint) && toGet.has(hint.piece) && isNonEmptyString(hint.text);
   const hintErrors = outfit.hints === undefined || (Array.isArray(outfit.hints) && outfit.hints.every(validHint)) ? [] : ["outfit.hints must be [{ piece, text }] for pieces to get"];
-  return duplicates.concat(hintErrors, outfit.items.flatMap(outfitItemErrors));
+  return duplicates.concat(hintErrors, outfit.items.flatMap(outfitItemErrors), guideErrors(outfit));
 }
 
 function validateLetter({ letter, shop, home }) {

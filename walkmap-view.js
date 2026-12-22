@@ -63,6 +63,7 @@ function drawWalker(context, walker, camera) {
 function walkers(ctx) {
   const haris = { frames: HERO_FRAMES, colours: HERO_COLOURS, facing: ctx.facing, frame: ctx.frame, position: ctx.position };
   if (ctx.sneak) return [...ctx.sneak.people(), haris].sort((a, b) => a.position.y - b.position.y);
+  if (ctx.outfit) return [...ctx.outfit.people(), haris].sort((a, b) => a.position.y - b.position.y);
   if (!ctx.quest?.hasEllen() || !ctx.ellen) return [haris];
   const ellen = { frames: ELLEN_FRAMES, colours: ELLEN_COLOURS, ...ctx.ellen, frame: ctx.frame };
   // Whoever stands lower on the map is nearer the viewer, so is drawn last; Haris wins a tie.
