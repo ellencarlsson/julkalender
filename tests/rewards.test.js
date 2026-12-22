@@ -1,7 +1,7 @@
 /** Tests for collecting backpack rewards from completed doors. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CODE_LENGTH, EXTRA_CODE_LENGTH, FIRST_HALF, codeRewardLines, collectRewards, isPrize, rewardItems } from "../lib/rewards.js";
+import { CODE_LENGTH, EXTRA_CODE_LENGTH, FIRST_HALF, codeRewardLines, collectRewards, isPrize, rewardDigits, rewardItems } from "../lib/rewards.js";
 
 const POPCORN = { name: "Popcorn", image: "images/items/popcorn.webp" };
 const DRICKA = { name: "Dricka", image: "images/items/dricka.webp" };
@@ -98,4 +98,13 @@ test("a door can give several items, after its one item", () => {
   assert.deepEqual(collectRewards(doors, progressWith("1-a")).items, [POPCORN, DRICKA]);
   assert.deepEqual(rewardItems({ items: [DRICKA] }), [DRICKA]);
   assert.deepEqual(rewardItems(undefined), []);
+});
+
+test("a door can give several digits, in either code row", () => {
+  const reward = { digit: "6", position: 16, digits: [{ digit: "6", position: 4, row: 2 }, { digit: "x", position: 1 }] };
+  const { code, extraCode } = collectRewards([[1, door(reward)]], progressWith("1-a"));
+  assert.equal(code[15], "6");
+  assert.deepEqual(extraCode, [null, null, null, "6"]);
+  assert.deepEqual(codeRewardLines(reward), ["Kodsiffra 6", "Kodsiffra 6"]);
+  assert.deepEqual(rewardDigits({ digits: [{ digit: "3", position: 2 }] }), [{ digit: "3", position: 2 }]);
 });

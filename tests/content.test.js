@@ -455,6 +455,8 @@ test("door rewards: a code digit with its position and/or an item", () => {
   assert.deepEqual(validateDoor(door({ items: [popcorn, { name: "Kniv", emoji: "🔪" }] })), []);
   assert.match(validateDoor(door({ items: [popcorn, { name: "Kniv" }] })).join(), /reward.items\[1\] must be/);
   assert.match(validateDoor(door({ items: [] })).join(), /reward.items must be a non-empty list/);
+  assert.deepEqual(validateDoor(door({ digits: [{ digit: "6", position: 4, row: 2 }] })), []);
+  assert.match(validateDoor(door({ digits: [{ digit: "6", position: 5, row: 2 }] })).join(), /reward.digits\[0\] must be/);
   assert.equal("reward" in toDoorDocument(quizDoor()), false);
 });
 

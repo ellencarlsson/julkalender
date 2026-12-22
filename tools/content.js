@@ -632,6 +632,10 @@ function rewardErrors(reward) {
   if (hasDigit && !(isDigit(reward.digit) && isCodePosition(reward.position, reward.row))) {
     errors.push(`reward needs both digit ("0"-"9") and position (1-${CODE_LENGTH}, or 1-${EXTRA_CODE_LENGTH} with "row": 2)`);
   }
+  if (reward.digits !== undefined && !(Array.isArray(reward.digits) && reward.digits.length > 0)) errors.push("reward.digits must be a non-empty list");
+  if (Array.isArray(reward.digits)) reward.digits.forEach((part, index) => {
+    if (!(isPlainObject(part) && isDigit(part.digit) && isCodePosition(part.position, part.row))) errors.push(`reward.digits[${index}] must be { digit, position, row? }`);
+  });
   if (reward.item !== undefined) errors.push(...rewardItemErrors(reward.item, "reward.item"));
   if (reward.items !== undefined && !(Array.isArray(reward.items) && reward.items.length > 0)) errors.push("reward.items must be a non-empty list");
   if (Array.isArray(reward.items)) reward.items.forEach((item, index) => errors.push(...rewardItemErrors(item, `reward.items[${index}]`)));
@@ -639,7 +643,7 @@ function rewardErrors(reward) {
   if (reward.prize !== undefined && !(isPrize(reward.prize) && IMAGE_PATH.test(reward.prize.image))) {
     errors.push('reward.prize must be { "image": "images/...", "text": "..." }');
   }
-  const gives = hasDigit || [reward.item, reward.items, reward.clue, reward.prize].some((part) => part !== undefined);
+  const gives = hasDigit || [reward.digits, reward.item, reward.items, reward.clue, reward.prize].some((part) => part !== undefined);
   if (!gives) errors.push("reward must have a digit, an item, a clue or a prize");
   return errors;
 }
