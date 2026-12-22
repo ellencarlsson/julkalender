@@ -7,6 +7,7 @@ import { HERO_COLOURS, HERO_FRAMES } from "./lib/hero-sprite.js";
 import { facingFor } from "./lib/walkmap.js";
 import { standStill } from "./lib/walkmap-quest.js";
 import { createSneakSound } from "./sneak-sound.js";
+import { wakeOnGestures } from "./sound-kit.js";
 import { placeThought } from "./walkmap-letter-view.js";
 import { addEnding } from "./walkmap-sneak-ending-view.js";
 import { ENDING_STEPS, readEnding } from "./lib/walkmap-sneak-ending.js";
@@ -221,7 +222,7 @@ function addSound(sneak, field) {
     event.stopPropagation();
     button.textContent = sneak.sound.toggleMute() ? SOUND_LABELS.off : SOUND_LABELS.on;
   });
-  ["pointerdown", "keydown"].forEach((type) => field.addEventListener(type, () => sneak.sound.start()));
+  wakeOnGestures(field, () => sneak.sound.start());
   field.append(button);
 }
 

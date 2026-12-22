@@ -23,3 +23,15 @@ export function envelope(context, at, volume, seconds, output) {
   gain.connect(output);
   return gain;
 }
+
+// iPhone only lets sound start on some gestures (a tap's release, a click, a key), and the map's joystick cancels the
+// click, so every kind is listened to.
+const GESTURES = ["pointerdown", "pointerup", "touchend", "click", "keydown", "keyup"];
+
+/** Wakes the audio context on each gesture on the element, then calls onGesture(), so sound can start right away. */
+export function wakeOnGestures(element, onGesture = () => {}) {
+  GESTURES.forEach((type) => element.addEventListener(type, () => {
+    audioContext().resume();
+    onGesture();
+  }));
+}
