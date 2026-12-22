@@ -1,7 +1,7 @@
 /** Tests for the outfit mission on the walkable map. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arrivedHome, isDressed, isOn, outfitHintSteps, outfitShare, pieceAt, pieceHintKey, readGot } from "../lib/walkmap-outfit.js";
+import { arrivedHome, isDressed, isOn, metGuide, outfitHintSteps, outfitShare, pieceAt, pieceHintKey, readGot } from "../lib/walkmap-outfit.js";
 
 const items = [
   { id: "mossa", have: true },
@@ -55,4 +55,13 @@ test("outfit hints offer bought ones first, then hints for pieces not got, in th
   const steps = outfitHintSteps(hints, ["troja", "mask"], "22-bov", (key) => bought.has(key));
   assert.deepEqual(steps.map((step) => step.text), ["Köpcenter", "Små skor"]);
   assert.deepEqual(steps[1].keys, ["22-bov|piece|skor"]);
+});
+
+test("a piece after the guide can only be found once the guide is met, and meeting him is saved", () => {
+  const knife = [{ id: "kniv", at: [0, 0], afterGuide: true }];
+  assert.equal(pieceAt(knife, [], { x: 0, y: 0 }, false), null);
+  assert.equal(pieceAt(knife, [], { x: 0, y: 0 }, true).id, "kniv");
+  assert.equal(metGuide(["guide"]), true);
+  assert.equal(metGuide([]), false);
+  assert.deepEqual(readGot(knife, ["guide", "kniv"]), ["kniv"]);
 });
