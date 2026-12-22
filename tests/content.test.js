@@ -707,3 +707,11 @@ test("a sneak mission may open with Haris's thought (#421)", () => {
   assert.deepEqual(validateDoor(sneak({ ...base, intro: "Nu kör vi." })), []);
   assert.match(validateDoor(sneak({ ...base, intro: "" })).join(), /sneak.intro/);
 });
+
+test("a sneak mission may have an ending with home, the shop and a letter (#423)", () => {
+  const sneak = (value) => ({ door: 24, tasks: [{ id: "k", type: "walkmap", map: "images/door-17/map.png", walk: "images/door-17/walk.png", start: [1, 2], sneak: value }] });
+  const base = { bikes: [[5, 6]], walkers: [{ route: [[0, 0], [10, 0]] }] };
+  const ending = { home: [1, 2], shop: { at: [9, 9], says: "Tack!" }, letter: { at: [1, 3], text: "Brev", image: "images/door-24/biobiljett.webp" } };
+  assert.deepEqual(validateDoor(sneak({ ...base, ending })), []);
+  assert.match(validateDoor(sneak({ ...base, ending: { ...ending, shop: { at: [9, 9] } } })).join(), /sneak.ending/);
+});

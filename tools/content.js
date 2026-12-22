@@ -416,12 +416,16 @@ const isMapPoint = (point) => Array.isArray(point) && point.length === 2 && poin
 const isSneakWalker = (walker) => Array.isArray(walker?.route) && walker.route.length >= 2 && walker.route.every(isMapPoint)
   && ["speed", "offset"].every((field) => walker[field] === undefined || (typeof walker[field] === "number" && walker[field] >= 0));
 
+const isSneakEnding = ({ home, shop, letter }) => isMapPoint(home) && isMapPoint(shop?.at) && isNonEmptyString(shop.says)
+  && isMapPoint(letter?.at) && isNonEmptyString(letter.text) && (letter.image === undefined || isNonEmptyString(letter.image));
+
 /** The bike mission: bikes to puncture, people walking routes back and forth and cars driving them. */
 function validateSneak(sneak) {
   const errors = [];
   if (!(Array.isArray(sneak?.bikes) && sneak.bikes.length > 0 && sneak.bikes.every(isMapPoint))) errors.push("sneak.bikes must be a non-empty list of [x, y]");
   if (!(Array.isArray(sneak?.walkers) && sneak.walkers.every(isSneakWalker))) errors.push("sneak.walkers must be a list of { route: [[x, y], ...] with at least two points, optionally speed and offset }");
   if (!(sneak?.intro === undefined || isNonEmptyString(sneak.intro))) errors.push("sneak.intro must be text");
+  if (!(sneak?.ending === undefined || isSneakEnding(sneak.ending))) errors.push("sneak.ending must be { home: [x, y], shop: { at, says }, letter: { at, text, image? } }");
   if (!(sneak?.cars === undefined || (Array.isArray(sneak.cars) && sneak.cars.every(isSneakWalker)))) errors.push("sneak.cars must be a list of { route: [[x, y], ...] with at least two points, optionally speed and offset }");
   return errors;
 }

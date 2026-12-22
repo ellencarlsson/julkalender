@@ -39,11 +39,11 @@ function paragraphs(text, kind) {
 }
 
 /**
- * The opened letter, as handwriting on a lined, folded sheet, or the shop's notice on plain paper.
- * show(text, kind, afterClose?) opens it with kind "letter" or "notice"; its button puts it away and then calls
- * afterClose.
+ * The opened letter, as handwriting on a lined, folded sheet, or the shop's notice on plain paper; mission has
+ * field. Sets mission.show(text, kind, afterClose?, image?), which opens it with kind "letter" or "notice" and an
+ * optional picture after the text; its button puts it away and then calls afterClose. Returns the sheet.
  */
-function paper(mission) {
+export function letterSheet(mission) {
   const sheet = Object.assign(element("div", "walkmap-letter"), { hidden: true });
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-modal", "false");
@@ -58,13 +58,16 @@ function paper(mission) {
     next?.();
   });
   sheet.append(body, close);
-  mission.show = (text, kind, afterClose = null) => {
+  mission.show = (text, kind, afterClose = null, image = null) => {
     mission.afterClose = afterClose;
     sheet.className = `walkmap-letter walkmap-letter--${kind}`;
     body.replaceChildren(...paragraphs(text, kind));
+    if (image) body.append(Object.assign(element("img", "walkmap-letter-image"), { src: image, alt: "" }));
     close.textContent = CLOSE_LABELS[kind];
     sheet.hidden = false;
-    close.focus();
+    // A long letter scrolls; it must open at its greeting, not at the button below.
+    close.focus({ preventScroll: true });
+    sheet.scrollTop = 0;
   };
   return sheet;
 }
@@ -128,10 +131,13 @@ export function placeThought(mission, camera, haris) {
   mission.thought.style.top = `${canvas.offsetTop + (haris.y - THOUGHT_LIFT - camera.y) * scale}px`;
 }
 
-/** An envelope emoji with a soft pulsing glow, gone once it has been read. */
 function drawLetter(mission, context, camera) {
-  if (letterRead(mission)) return;
-  const [x, y] = [Math.round(mission.letter.at[0] - camera.x), Math.round(mission.letter.at[1] - camera.y)];
+  if (!letterRead(mission)) drawEnvelope(context, camera, mission.letter.at);
+}
+
+/** An envelope emoji with a soft pulsing glow at a spot on the map. */
+export function drawEnvelope(context, camera, at) {
+  const [x, y] = [Math.round(at[0] - camera.x), Math.round(at[1] - camera.y)];
   const wave = Math.sin((performance.now() / 1000 / GLOW_SECONDS) * 2 * Math.PI);
   context.fillStyle = `rgba(255, 236, 150, ${0.55 + 0.3 * wave})`;
   context.beginPath();
@@ -199,7 +205,7 @@ export function addLetter({ field, task, key, progress, card, getPosition }) {
   addControls(mission, getPosition);
   mission.thought = Object.assign(element("p", "walkmap-thought"), { hidden: true });
   mission.thought.setAttribute("role", "status");
-  field.append(mission.message, mission.openButton, mission.repairButton, mission.thought, paper(mission));
+  field.append(mission.message, mission.openButton, mission.repairButton, mission.thought, letterSheet(mission));
   if (!mission.steps.length && task.letter.intro) showMessage(mission, task.letter.intro);
   return {
     update: (position) => update(mission, position),

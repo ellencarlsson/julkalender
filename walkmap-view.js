@@ -61,8 +61,8 @@ function drawWalker(context, walker, camera) {
 }
 
 function walkers(ctx) {
-  // On the night mission Haris wears the burglar outfit he gathered in door 22.
-  const look = ctx.sneak ? { frames: BURGLAR_FRAMES, colours: BURGLAR_COLOURS } : { frames: HERO_FRAMES, colours: HERO_COLOURS };
+  // On the night mission Haris wears the burglar outfit he gathered in door 22, until he has slept.
+  const look = ctx.sneak && !ctx.sneak.isDay() ? { frames: BURGLAR_FRAMES, colours: BURGLAR_COLOURS } : { frames: HERO_FRAMES, colours: HERO_COLOURS };
   const haris = { ...look, facing: ctx.facing, frame: ctx.frame, position: ctx.position };
   if (ctx.sneak) return [...ctx.sneak.people(), haris].sort((a, b) => a.position.y - b.position.y);
   if (ctx.outfit) return [...ctx.outfit.people(), haris].sort((a, b) => a.position.y - b.position.y);

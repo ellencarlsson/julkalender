@@ -8,6 +8,8 @@ import { facingFor } from "./lib/walkmap.js";
 import { standStill } from "./lib/walkmap-quest.js";
 import { createSneakSound } from "./sneak-sound.js";
 import { placeThought } from "./walkmap-letter-view.js";
+import { addEnding } from "./walkmap-sneak-ending-view.js";
+import { ENDING_STEPS, readEnding } from "./lib/walkmap-sneak-ending.js";
 import { CAR_SIGHT_HALF_ANGLE, CAR_SIGHT_RANGE, SIGHT_HALF_ANGLE, SIGHT_RANGE, bikeInReach, readFlat, sees, walkerAt } from "./lib/walkmap-sneak.js";
 
 const WALK_SPEED = 26;
@@ -58,9 +60,14 @@ function spotter(sneak, position, isWalkable) {
   return cars(sneak).some((car) => sees(car, position, isWalkable, CAR_SIGHT_RANGE, CAR_SIGHT_HALF_ANGLE)) ? "car" : null;
 }
 
+const allFlat = (sneak) => sneak.flat.length === sneak.bikes.length;
+
+// With an ending the door is done once its letter is read, otherwise once every bike is flat.
+const finished = (sneak) => (sneak.ending ? sneak.ending.finished() : allFlat(sneak));
+
 async function save(sneak) {
-  await sneak.progress.saveCrossword?.(sneak.key, sneak.flat.map(String));
-  if (sneak.flat.length < sneak.bikes.length || sneak.progress.isCompleted(sneak.key)) return;
+  await sneak.progress.saveCrossword?.(sneak.key, [...sneak.flat.map(String), ...(sneak.ending?.steps() ?? [])]);
+  if (!finished(sneak) || sneak.progress.isCompleted(sneak.key)) return;
   await sneak.progress.complete(sneak.key);
   sneak.card.classList.add("task--done");
 }
@@ -71,7 +78,8 @@ function puncture(sneak, index) {
   const left = sneak.bikes.length - sneak.flat.length;
   sneak.sound.hiss();
   if (left === 0) sneak.sound.stop();
-  showMessage(sneak, left === 0 ? "Pssst! Alla cyklar är punkterade. Bra smugit!" : `Pssst! Punktering. ${left} cyklar kvar.`);
+  const allDone = sneak.ending ? `Pssst! ${sneak.ending.hint()}` : "Pssst! Alla cyklar är punkterade. Bra smugit!";
+  showMessage(sneak, left === 0 ? allDone : `Pssst! Punktering. ${left} cyklar kvar.`);
   save(sneak).catch(() => showMessage(sneak, "Kunde inte spara. Försök igen."));
 }
 
@@ -89,7 +97,7 @@ function caught(sneak, by) {
 function update(sneak, position, seconds, isWalkable) {
   sneak.time += seconds;
   sneak.frame = Math.floor(sneak.time / FRAME_SECONDS) % 2;
-  if (sneak.flat.length === sneak.bikes.length) return;
+  if (allFlat(sneak)) return sneak.ending?.update(position);
   const by = sneak.time >= sneak.safeUntil ? spotter(sneak, position, isWalkable) : null;
   if (by) return caught(sneak, by);
   sneak.still = standStill(sneak.still, position, performance.now());
@@ -156,6 +164,7 @@ function lightAroundHaris(dark, camera, haris) {
 
 /** Darkness over the map, with light around Haris and in front of every torch. */
 function drawNight(sneak, context, camera, haris) {
+  if (sneak.ending?.isDay()) return;
   const { width, height } = context.canvas;
   if (sneak.night.width !== width || sneak.night.height !== height) Object.assign(sneak.night, { width, height });
   const dark = sneak.night.getContext("2d");
@@ -189,11 +198,17 @@ function addSound(sneak, field) {
 
 const HOW_TO = "Stå still bredvid en cykel för att punktera den. Ingen får se dig!";
 
+function endingFor(sneak, field, ending) {
+  const steps = sneak.progress.isCompleted(sneak.key) ? ENDING_STEPS : readEnding(sneak.progress.crosswordEntries?.(sneak.key));
+  const keep = () => save(sneak).catch(() => showMessage(sneak, "Kunde inte spara. Försök igen."));
+  return addEnding({ field, ending, steps, save: keep, say: (text) => showMessage(sneak, text) });
+}
+
 /** Haris's thought as the night begins, before any bike is flat; the how-to waits until it is gone, so they never overlap. */
 function addIntro(sneak, field, intro) {
   sneak.thought = Object.assign(element("p", "walkmap-thought"), { hidden: true });
   field.append(sneak.thought);
-  if (sneak.flat.length === sneak.bikes.length) return showMessage(sneak, "Alla cyklar är punkterade!");
+  if (allFlat(sneak)) return showMessage(sneak, sneak.ending?.hint() ?? "Alla cyklar är punkterade!");
   if (!intro || sneak.flat.length > 0) return showMessage(sneak, HOW_TO);
   sneak.thought.textContent = intro;
   sneak.thought.hidden = false;
@@ -205,12 +220,27 @@ function drawLit(sneak, context, camera) {
   cars(sneak).forEach((car) => drawCar(context, car, camera));
 }
 
+function gameLoopHooks(sneak, getPosition) {
+  return {
+    update: (position, seconds, isWalkable) => update(sneak, position, seconds, isWalkable),
+    drawLit(context, camera) {
+      drawLit(sneak, context, camera);
+      sneak.ending?.draw(context, camera);
+      placeThought(sneak, camera, getPosition());
+    },
+    drawNight: (context, camera, haris) => drawNight(sneak, context, camera, haris),
+    isDay: () => Boolean(sneak.ending?.isDay()),
+    people: () => people(sneak).map((person) => ({ frames: HERO_FRAMES, colours: person.colours, facing: person.facing, frame: sneak.frame, position: { x: person.x, y: person.y } })),
+  };
+}
+
 /**
  * options: { field, task, key, progress, card, moveHaris, getPosition } where task.sneak has bikes ([x, y] each)
  * and walkers ({ route: [[x, y], ...], speed?, offset? } each), optionally cars (the same as walkers) and intro
- * (Haris's thought as he sets off), and moveHaris(position) puts Haris somewhere.
+ * (Haris's thought as he sets off) and ending (what happens once every bike is flat, see addEnding), and
+ * moveHaris(position) puts Haris somewhere.
  * Returns: { update(position, seconds, isWalkable), drawNight(context, camera, haris), drawLit(context, camera),
- *   people() } for the map's game loop; drawLit draws the bikes and cars above the darkness.
+ *   isDay(), people() } for the map's game loop; drawLit draws the bikes and cars above the darkness.
  */
 export function addSneak({ field, task, key, progress, card, moveHaris, getPosition }) {
   const bikes = task.sneak.bikes;
@@ -224,15 +254,8 @@ export function addSneak({ field, task, key, progress, card, moveHaris, getPosit
   sneak.count = element("p", "walkmap-sneak-count");
   field.append(sneak.count, sneak.message);
   addSound(sneak, field);
+  if (task.sneak.ending) sneak.ending = endingFor(sneak, field, task.sneak.ending);
   addIntro(sneak, field, task.sneak.intro);
   renderCount(sneak);
-  return {
-    update: (position, seconds, isWalkable) => update(sneak, position, seconds, isWalkable),
-    drawLit(context, camera) {
-      drawLit(sneak, context, camera);
-      placeThought(sneak, camera, getPosition());
-    },
-    drawNight: (context, camera, haris) => drawNight(sneak, context, camera, haris),
-    people: () => people(sneak).map((person) => ({ frames: HERO_FRAMES, colours: person.colours, facing: person.facing, frame: sneak.frame, position: { x: person.x, y: person.y } })),
-  };
+  return gameLoopHooks(sneak, getPosition);
 }
