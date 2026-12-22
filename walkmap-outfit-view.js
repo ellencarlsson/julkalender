@@ -112,9 +112,10 @@ const needsChase = (mission) => !!mission.outfit.chase && !mission.home && isDre
 /** Once the last piece is got the police come after Haris; reaching home gets away, no standing still needed. */
 function runChase(mission, position, seconds) {
   const last = mission.items.find((item) => item.id === mission.got.at(-1));
-  mission.chase ??= createChase({ ...mission.chaseOptions, config: mission.outfit.chase, from: last.at, say: (text) => showMessage(mission, text) });
+  mission.chase ??= createChase({ ...mission.chaseOptions, field: mission.field, config: mission.outfit.chase, from: last.at, say: (text) => showMessage(mission, text) });
   mission.chase.update(position, seconds);
   if (!arrivedHome(mission.outfit, mission.got, mission.home, position)) return;
+  mission.chase.end();
   mission.chase = null;
   comeHome(mission);
 }
