@@ -61,8 +61,8 @@ function drawWalker(context, walker, camera) {
 }
 
 function walkers(ctx) {
-  // On the night mission Haris wears the burglar outfit he gathered in door 22.
-  const look = ctx.sneak ? { frames: BURGLAR_FRAMES, colours: BURGLAR_COLOURS } : { frames: HERO_FRAMES, colours: HERO_COLOURS };
+  // On the night mission Haris wears the burglar outfit he gathered in door 22, until he has slept.
+  const look = ctx.sneak && !ctx.sneak.isDay() ? { frames: BURGLAR_FRAMES, colours: BURGLAR_COLOURS } : { frames: HERO_FRAMES, colours: HERO_COLOURS };
   const haris = { ...look, facing: ctx.facing, frame: ctx.frame, position: ctx.position };
   if (ctx.sneak) return [...ctx.sneak.people(), haris].sort((a, b) => a.position.y - b.position.y);
   if (ctx.outfit) return [...ctx.outfit.people(), haris].sort((a, b) => a.position.y - b.position.y);
@@ -226,7 +226,7 @@ export function createWalkmap({ task, key, progress, card }) {
   if (task.places) ctx.quest = addQuest({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
   if (task.letter) ctx.letter = addLetter({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
   if (task.outfit) ctx.outfit = addOutfit({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position, moveHaris: (position) => (ctx.position = { ...position }), isWalkable: (x, y) => ctx.isWalkable(x, y) });
-  if (task.sneak) ctx.sneak = addSneak({ field: ctx.field, task, key, progress, card, moveHaris: (position) => (ctx.position = { ...position }) });
+  if (task.sneak) ctx.sneak = addSneak({ field: ctx.field, task, key, progress, card, moveHaris: (position) => (ctx.position = { ...position }), getPosition: () => ctx.position });
   start(ctx);
   return [ctx.field, ctx.quest?.log, ctx.quest?.hint, ctx.outfit?.hint].filter(Boolean);
 }
