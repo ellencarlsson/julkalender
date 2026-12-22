@@ -1,7 +1,7 @@
 /** Tests for collecting backpack rewards from completed doors. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CODE_LENGTH, EXTRA_CODE_LENGTH, FIRST_HALF, codeRewardLines, collectRewards, isPrize } from "../lib/rewards.js";
+import { CODE_LENGTH, EXTRA_CODE_LENGTH, FIRST_HALF, codeRewardLines, collectRewards, isPrize, rewardItems } from "../lib/rewards.js";
 
 const POPCORN = { name: "Popcorn", image: "images/items/popcorn.webp" };
 const DRICKA = { name: "Dricka", image: "images/items/dricka.webp" };
@@ -91,4 +91,11 @@ test("a digit with row 2 lands on the second code row, not the gift card code", 
   assert.deepEqual(extraCode, [null, "5", null, null]);
   const broken = collectRewards([[16, door({ digit: "5", position: 5, row: 2 })]], progressWith("16-a"));
   assert.ok(broken.extraCode.every((digit) => digit === null));
+});
+
+test("a door can give several items, after its one item", () => {
+  const doors = [[1, door({ item: POPCORN, items: [DRICKA, { name: "Bad" }] })]];
+  assert.deepEqual(collectRewards(doors, progressWith("1-a")).items, [POPCORN, DRICKA]);
+  assert.deepEqual(rewardItems({ items: [DRICKA] }), [DRICKA]);
+  assert.deepEqual(rewardItems(undefined), []);
 });

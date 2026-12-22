@@ -16,7 +16,7 @@ import { CHALLENGE_DONE_LABEL, taskKey } from "./lib/progress.js";
 import { TEST_LOCKED_DOOR, TEST_LOCKED_DOOR_LABEL } from "./lib/test-door.js";
 import { unlockLabel } from "./lib/unlock-time.js";
 import { doorXp, taskXp } from "./lib/level.js";
-import { codeRewardLines, isItem } from "./lib/rewards.js";
+import { codeRewardLines, rewardItems } from "./lib/rewards.js";
 import { createSudoku } from "./sudoku-view.js";
 import { createTypingRace } from "./typing-view.js";
 import { createCatchGame } from "./catch-view.js";
@@ -233,10 +233,9 @@ function rewardItem({ name, image, emoji }) {
 /** The door's XP so far and its rewards; CSS shows the XP once it is above 0 and the rewards once the door is done. */
 function showDoorReward(door, newSideQuests = []) {
   const xp = Object.assign(document.createElement("span"), { className: "door-done-xp" });
-  const item = door?.reward?.item;
   const lines = [...codeRewardLines(door?.reward), ...newSideQuests.map((quest) => `Nytt sidequest: ${quest.text}`)];
   const textItems = lines.map((text) => Object.assign(document.createElement("span"), { className: "door-done-item", textContent: text }));
-  element("door-done").replaceChildren(xp, ...textItems, ...(isItem(item) ? [rewardItem(item)] : []));
+  element("door-done").replaceChildren(xp, ...textItems, ...rewardItems(door?.reward).map(rewardItem));
   showDoorXp(0);
 }
 
