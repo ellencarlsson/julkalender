@@ -2,7 +2,7 @@
  * Walkable map: the player walks Haris around a pixel-art map of Jönköping with a joystick (phone) or
  * the arrow keys / WASD (computer). A black-and-white mask beside the map says where he can walk.
  */
-import { ELLEN_COLOURS, ELLEN_FRAMES, HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HERO_WIDTH } from "./lib/hero-sprite.js";
+import { BURGLAR_COLOURS, BURGLAR_FRAMES, ELLEN_COLOURS, ELLEN_FRAMES, HERO_COLOURS, HERO_FRAMES, HERO_HEIGHT, HERO_WIDTH } from "./lib/hero-sprite.js";
 import { addLetter } from "./walkmap-letter-view.js";
 import { addOutfit } from "./walkmap-outfit-view.js";
 import { addQuest } from "./walkmap-quest-view.js";
@@ -61,7 +61,9 @@ function drawWalker(context, walker, camera) {
 }
 
 function walkers(ctx) {
-  const haris = { frames: HERO_FRAMES, colours: HERO_COLOURS, facing: ctx.facing, frame: ctx.frame, position: ctx.position };
+  // On the night mission Haris wears the burglar outfit he gathered in door 22.
+  const look = ctx.sneak ? { frames: BURGLAR_FRAMES, colours: BURGLAR_COLOURS } : { frames: HERO_FRAMES, colours: HERO_COLOURS };
+  const haris = { ...look, facing: ctx.facing, frame: ctx.frame, position: ctx.position };
   if (ctx.sneak) return [...ctx.sneak.people(), haris].sort((a, b) => a.position.y - b.position.y);
   if (ctx.outfit) return [...ctx.outfit.people(), haris].sort((a, b) => a.position.y - b.position.y);
   if (!ctx.quest?.hasEllen() || !ctx.ellen) return [haris];
