@@ -1,7 +1,7 @@
 /** Tests for the outfit mission on the walkable map. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arrivedHome, isDressed, isOn, metGuide, outfitHintSteps, outfitShare, pieceAt, pieceHintKey, readGot } from "../lib/walkmap-outfit.js";
+import { arrivedHome, atTip, gotTip, isDressed, isOn, metGuide, outfitHintSteps, outfitShare, pieceAt, pieceHintKey, readGot } from "../lib/walkmap-outfit.js";
 
 const items = [
   { id: "mossa", have: true },
@@ -59,9 +59,20 @@ test("outfit hints offer bought ones first, then hints for pieces not got, in th
 
 test("a piece after the guide can only be found once the guide is met, and meeting him is saved", () => {
   const knife = [{ id: "kniv", at: [0, 0], afterGuide: true }];
-  assert.equal(pieceAt(knife, [], { x: 0, y: 0 }, false), null);
-  assert.equal(pieceAt(knife, [], { x: 0, y: 0 }, true).id, "kniv");
+  assert.equal(pieceAt(knife, [], { x: 0, y: 0 }, { guide: false }), null);
+  assert.equal(pieceAt(knife, [], { x: 0, y: 0 }, { guide: true }).id, "kniv");
   assert.equal(metGuide(["guide"]), true);
   assert.equal(metGuide([]), false);
   assert.deepEqual(readGot(knife, ["guide", "kniv"]), ["kniv"]);
+});
+
+test("a piece after the tip shows only once the tip is heard, which needs the guide first", () => {
+  const knife = [{ id: "kniv", at: [0, 0], afterTip: true }];
+  assert.equal(pieceAt(knife, [], { x: 0, y: 0 }, { tip: false }), null);
+  assert.equal(pieceAt(knife, [], { x: 0, y: 0 }, { tip: true }).id, "kniv");
+  const tip = { at: [50, 50], says: "Där" };
+  assert.equal(atTip(tip, false, { x: 50, y: 50 }), false);
+  assert.equal(atTip(tip, true, { x: 50, y: 50 }), true);
+  assert.equal(atTip(tip, true, { x: 200, y: 50 }), false);
+  assert.equal(gotTip(["guide", "tip"]), true);
 });

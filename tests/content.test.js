@@ -377,6 +377,12 @@ test("a walkable map may hold an outfit mission of owned and found pieces", () =
   assert.deepEqual(validateDoor(door({ intro: "Plan", done: "Klar", home, items: knife, guide })), []);
   assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items: knife })).join(), /afterGuide needs/);
   assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items: knife, guide: { route: [[1, 1]], says: "x" } })).join(), /outfit.guide must be/);
+  const tipped = [{ ...items[1], afterTip: true }];
+  assert.deepEqual(validateDoor(door({ intro: "Plan", done: "Klar", home, items: tipped, tip: { at: [5, 5], says: "Där" } })), []);
+  assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items: tipped })).join(), /afterTip needs/);
+  assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items: tipped, tip: { at: [5, 5] } })).join(), /outfit.tip must be/);
+  assert.deepEqual(validateDoor(door({ intro: "Plan", done: "Klar", home, items, chase: { seen: "Spring", caught: "Tagen", delay: 5 } })), []);
+  assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items, chase: { seen: "Spring", speed: -1 } })).join(), /outfit.chase must be/);
 });
 
 test("svg images are accepted", () => {
