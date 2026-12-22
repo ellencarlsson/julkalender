@@ -616,6 +616,14 @@ function requiresErrors(tasks) {
     .map((task) => `task "${task.id}" requires must be the id of another task in this door`);
 }
 
+function rewardItemErrors(item, label) {
+  const hasPicture = isPlainObject(item) && (IMAGE_PATH.test(item.image ?? "") || isNonEmptyString(item.emoji));
+  const errors = [];
+  if (isPlainObject(item) && item.note !== undefined && !isNonEmptyString(item.note)) errors.push(`${label}.note must be a non-empty string`);
+  if (!(hasPicture && isNonEmptyString(item.name))) errors.push(`${label} must be { "name": "...", "image": "images/..." } or { "name": "...", "emoji": "🍿" }`);
+  return errors;
+}
+
 function rewardErrors(reward) {
   if (reward === undefined) return [];
   if (!isPlainObject(reward)) return ["reward must be an object"];
@@ -624,17 +632,14 @@ function rewardErrors(reward) {
   if (hasDigit && !(isDigit(reward.digit) && isCodePosition(reward.position, reward.row))) {
     errors.push(`reward needs both digit ("0"-"9") and position (1-${CODE_LENGTH}, or 1-${EXTRA_CODE_LENGTH} with "row": 2)`);
   }
-  const item = reward.item;
-  const hasPicture = isPlainObject(item) && (IMAGE_PATH.test(item.image ?? "") || isNonEmptyString(item.emoji));
-  if (isPlainObject(item) && item.note !== undefined && !isNonEmptyString(item.note)) errors.push("reward.item.note must be a non-empty string");
-  if (item !== undefined && !(hasPicture && isNonEmptyString(item.name))) {
-    errors.push('reward.item must be { "name": "...", "image": "images/..." } or { "name": "...", "emoji": "🍿" }');
-  }
+  if (reward.item !== undefined) errors.push(...rewardItemErrors(reward.item, "reward.item"));
+  if (reward.items !== undefined && !(Array.isArray(reward.items) && reward.items.length > 0)) errors.push("reward.items must be a non-empty list");
+  if (Array.isArray(reward.items)) reward.items.forEach((item, index) => errors.push(...rewardItemErrors(item, `reward.items[${index}]`)));
   if (reward.clue !== undefined && !CLUES.includes(reward.clue)) errors.push(`reward.clue must be one of ${CLUES.join(", ")}`);
   if (reward.prize !== undefined && !(isPrize(reward.prize) && IMAGE_PATH.test(reward.prize.image))) {
     errors.push('reward.prize must be { "image": "images/...", "text": "..." }');
   }
-  const gives = hasDigit || [reward.item, reward.clue, reward.prize].some((part) => part !== undefined);
+  const gives = hasDigit || [reward.item, reward.items, reward.clue, reward.prize].some((part) => part !== undefined);
   if (!gives) errors.push("reward must have a digit, an item, a clue or a prize");
   return errors;
 }
