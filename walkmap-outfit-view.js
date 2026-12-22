@@ -142,7 +142,7 @@ function outfitHint(mission, task) {
  * options: { field, task, key, progress, card, getPosition, moveHaris, isWalkable } where task.outfit is { intro, done, home, items }, home
  * is { at: [x, y], thought }, hints (optional) is [{ piece, text }] for the chokladboll, guide (optional) is
  * { route: [[x, y], ...], says, speed? }, tip (optional) is { at: [x, y], says } heard after the guide, chase (optional) is
- * { seen, caught, delay?, speed? } for police running after Haris from the last piece to home, and each
+ * { seen, caught, delay?, speed?, runners?, cars? } for police after Haris from the last piece to home, and each
  * item is { id, name, image } with have: true when Haris owns it from the start, otherwise at: [x, y], place and
  * message for where he gets it, and afterGuide or afterTip: true when it can only be found after meeting the guide or hearing the tip.
  * Returns: { update(position, seconds), drawMarks(context, camera), people(), hint } for the map's game loop; people() gives
@@ -169,7 +169,7 @@ export function addOutfit({ field, task, key, progress, card, getPosition, moveH
   return {
     hint: mission.hint,
     update: (position, seconds) => update(mission, position, seconds),
-    drawMarks: (context, camera) => placeThought(mission, camera, getPosition()),
+    drawMarks: (context, camera) => (mission.chase?.draw(context, camera), placeThought(mission, camera, getPosition())),
     people: () => [...(task.outfit.guide ? [{ frames: HERO_FRAMES, colours: GUIDE_COLOURS, ...guideAt(mission) }] : []), ...(mission.chase?.people() ?? [])],
   };
 }
