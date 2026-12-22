@@ -1,4 +1,5 @@
 /** Sounds for the night bike mission: a quiet, tense loop while sneaking and an air hiss for each puncture. */
+import { audioContext, envelope, noiseBuffer } from "./sound-kit.js";
 
 const STEP_SECONDS = 0.24;
 const LOOKAHEAD_SECONDS = 0.3;
@@ -6,28 +7,6 @@ const SCHEDULE_EVERY_MS = 100;
 const MUSIC_VOLUME = 0.14;
 // A low creeping bass line; the half step up and down is what makes it sound like someone is sneaking.
 const BASS_NOTES = [55, 0, 55, 58.27, 55, 0, 51.91, 0];
-
-let audio = null;
-let noise = null;
-// Browsers only allow sound after a tap or key press, so the context is made on the first one.
-const audioContext = () => (audio ??= new AudioContext());
-
-function noiseBuffer(context) {
-  if (noise) return noise;
-  noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
-  const samples = noise.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-  return noise;
-}
-
-function envelope(context, at, volume, seconds, output) {
-  const gain = context.createGain();
-  gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(volume, at + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
-  gain.connect(output);
-  return gain;
-}
 
 function bass(context, frequency, at, output) {
   const tone = context.createOscillator();

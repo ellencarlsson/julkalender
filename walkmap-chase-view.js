@@ -3,6 +3,7 @@
  * after him along his trail, more officers spread out along the way run at him when he comes close, and police cars
  * drive the streets. If any of them catches Haris, he starts over at that spot.
  */
+import { createChaseSound } from "./chase-sound.js";
 import { HERO_COLOURS, HERO_FRAMES } from "./lib/hero-sprite.js";
 import { extendTrail, facingFor } from "./lib/walkmap.js";
 import { CHASE_DELAY, CHASE_SPEED, POLICE_CAR_HALF_ANGLE, POLICE_CAR_RANGE, carSees, chaseStep, isCaught, policeCarAt, runnerStep, RUNNER_SPEED } from "./lib/walkmap-chase.js";
@@ -12,6 +13,8 @@ const TRAIL_POINTS = 5000;
 const FRAME_SECONDS = 0.18;
 const SIREN_SECONDS = 0.3;
 const HEADLIGHT = "rgba(255, 243, 176, 0.35)";
+
+const SOUND_LABELS = { on: "Ljud: på", off: "Ljud: av" };
 
 const pointOf = ([x, y]) => ({ x, y });
 
@@ -54,10 +57,35 @@ function update(chase, position, seconds) {
   if (!chase.officer) {
     chase.officer = { position: { ...chase.from }, index: 0, facing: "down" };
     chase.say(chase.config.seen);
+    startMusic(chase);
   }
   const byOfficer = runOfficer(chase, position, seconds);
   const byRunner = runRunners(chase, position, seconds);
   if (byOfficer || byRunner || cars(chase).some((car) => carSees(car, position, chase.isWalkable))) caught(chase);
+}
+
+/** The music starts when the police first show up and plays until the chase ends, with a button to mute it. */
+function startMusic(chase) {
+  chase.on = true;
+  chase.sound.start();
+  if (chase.soundButton.isConnected || chase.ended) return;
+  chase.field.append(chase.soundButton);
+}
+
+function addSound(chase) {
+  chase.sound = createChaseSound(() => chase.field.isConnected && chase.on && !chase.ended);
+  chase.soundButton = Object.assign(document.createElement("button"), { type: "button", className: "walkmap-sound", textContent: SOUND_LABELS.on });
+  chase.soundButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    chase.soundButton.textContent = chase.sound.toggleMute() ? SOUND_LABELS.off : SOUND_LABELS.on;
+  });
+  // Browsers only play sound after a tap or key press, so each one wakes the music up if it should be playing.
+  ["pointerdown", "keydown"].forEach((type) => chase.field.addEventListener(type, () => chase.on && !chase.ended && chase.sound.start()));
+}
+
+function end(chase) {
+  chase.ended = true;
+  chase.soundButton.remove();
 }
 
 function people(chase) {
@@ -103,12 +131,20 @@ function draw(chase, context, camera) {
 }
 
 /**
- * options: { config, from: [x, y], moveHaris(position), isWalkable(x, y), say(text) } where config is
+ * options: { field, config, from: [x, y], moveHaris(position), isWalkable(x, y), say(text) } where config is
  * { seen, caught, delay?, speed?, runnerSpeed?, runners?: [[x, y], ...], cars?: [{ route: [[x, y], ...], speed?, offset? }] }.
- * Everyone shows up after the delay. The chase puts Haris at from on its first update.
- * Returns: { update(position, seconds), people(), draw(context, camera) } for the map's game loop.
+ * Everyone shows up after the delay, and chase music plays from then on. The chase puts Haris at from on its first
+ * update.
+ * Returns: { update(position, seconds), people(), draw(context, camera), end() } for the map's game loop; end() stops
+ * the music once he is home.
  */
-export function createChase({ config, from, moveHaris, isWalkable, say }) {
-  const chase = { config, from: { x: from[0], y: from[1] }, moveHaris, isWalkable, say, started: false };
-  return { update: (position, seconds) => update(chase, position, seconds), people: () => people(chase), draw: (context, camera) => draw(chase, context, camera) };
+export function createChase({ field, config, from, moveHaris, isWalkable, say }) {
+  const chase = { field, config, from: { x: from[0], y: from[1] }, moveHaris, isWalkable, say, started: false, on: false, ended: false };
+  addSound(chase);
+  return {
+    update: (position, seconds) => update(chase, position, seconds),
+    people: () => people(chase),
+    draw: (context, camera) => draw(chase, context, camera),
+    end: () => end(chase),
+  };
 }
