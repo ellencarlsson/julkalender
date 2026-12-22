@@ -421,6 +421,7 @@ function validateSneak(sneak) {
   const errors = [];
   if (!(Array.isArray(sneak?.bikes) && sneak.bikes.length > 0 && sneak.bikes.every(isMapPoint))) errors.push("sneak.bikes must be a non-empty list of [x, y]");
   if (!(Array.isArray(sneak?.walkers) && sneak.walkers.every(isSneakWalker))) errors.push("sneak.walkers must be a list of { route: [[x, y], ...] with at least two points, optionally speed and offset }");
+  if (!(sneak?.intro === undefined || isNonEmptyString(sneak.intro))) errors.push("sneak.intro must be text");
   if (!(sneak?.cars === undefined || (Array.isArray(sneak.cars) && sneak.cars.every(isSneakWalker)))) errors.push("sneak.cars must be a list of { route: [[x, y], ...] with at least two points, optionally speed and offset }");
   return errors;
 }

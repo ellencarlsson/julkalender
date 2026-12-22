@@ -226,7 +226,7 @@ export function createWalkmap({ task, key, progress, card }) {
   if (task.places) ctx.quest = addQuest({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
   if (task.letter) ctx.letter = addLetter({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position });
   if (task.outfit) ctx.outfit = addOutfit({ field: ctx.field, task, key, progress, card, getPosition: () => ctx.position, moveHaris: (position) => (ctx.position = { ...position }), isWalkable: (x, y) => ctx.isWalkable(x, y) });
-  if (task.sneak) ctx.sneak = addSneak({ field: ctx.field, task, key, progress, card, moveHaris: (position) => (ctx.position = { ...position }) });
+  if (task.sneak) ctx.sneak = addSneak({ field: ctx.field, task, key, progress, card, moveHaris: (position) => (ctx.position = { ...position }), getPosition: () => ctx.position });
   start(ctx);
   return [ctx.field, ctx.quest?.log, ctx.quest?.hint, ctx.outfit?.hint].filter(Boolean);
 }
