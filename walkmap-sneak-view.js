@@ -92,7 +92,7 @@ const seenBy = (by) => (by === "car" ? "En bil såg dig!" : "Någon såg dig!");
 function caught(sneak, by) {
   if ((sneak.progress.hintBalance?.() ?? 0) < 1) return startOver(sneak, by);
   sneak.deciding = by;
-  sneak.choiceText.textContent = `${seenBy(by)} Vill du använda en chokladboll för att respawna här den här gången? Nästa gång du blir upptäckt förlorar du dina punkterade cyklar och får börja om från din lägenhet.`;
+  sneak.choiceText.textContent = `${seenBy(by)} Vill du använda en chokladboll för att respawna här? Annars förlorar du dina punkterade cyklar och får börja om från din lägenhet.`;
   sneak.message.hidden = true;
   sneak.choice.hidden = false;
 }
