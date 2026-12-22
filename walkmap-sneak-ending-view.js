@@ -10,12 +10,11 @@ import { HOME_STEP, LETTER_STEP, SHOP_STEP, SLEPT_STEP, canOpenEndLetter, canSle
 const SLEEP_MS = 3000;
 const SAYS_SECONDS = 9;
 
-// What to do next, keyed by the step still to come.
+// What to do next, keyed by the step still to come; going home for the letter is left for the player to work out.
 const HINTS = {
   [HOME_STEP]: "Alla cyklar är punkterade. Smyg hem och sov!",
   [SLEPT_STEP]: "Hemma igen. Tryck på Sov.",
   [SHOP_STEP]: "God morgon! Gå till Torpas Cykelverkstad.",
-  [LETTER_STEP]: "Gå hem igen.",
   done: "Alla cyklar är punkterade!",
 };
 
@@ -50,10 +49,7 @@ function sleep(end) {
 function shopSays(end) {
   end.thought.textContent = end.ending.shop.says;
   end.thought.hidden = false;
-  setTimeout(() => {
-    end.thought.hidden = true;
-    end.say(HINTS[LETTER_STEP]);
-  }, SAYS_SECONDS * 1000);
+  setTimeout(() => (end.thought.hidden = true), SAYS_SECONDS * 1000);
 }
 
 /** The letter counts as read once it is put away, so the door's reward never covers it. */
@@ -99,7 +95,7 @@ export function addEnding({ field, ending, steps, save, say }) {
     steps: () => end.steps,
     finished: () => end.steps.includes(LETTER_STEP),
     isDay: () => isDay(end.steps),
-    hint: () => HINTS[nextEnding(end.steps) ?? "done"],
+    hint: () => HINTS[nextEnding(end.steps) ?? "done"] ?? HINTS.done,
     update: (position) => update(end, position),
     draw: (context, camera) => draw(end, context, camera),
   };

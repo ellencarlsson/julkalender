@@ -230,12 +230,20 @@ function rewardItem({ name, image, emoji }) {
   return item;
 }
 
+/** The door's prize picture, such as a cinema ticket, wider than an item's icon. */
+function prizeItem(prize) {
+  const item = Object.assign(document.createElement("span"), { className: "door-done-item door-done-prize" });
+  item.append(Object.assign(document.createElement("img"), { src: prize.image, alt: "Vinst" }));
+  return item;
+}
+
 /** The door's XP so far and its rewards; CSS shows the XP once it is above 0 and the rewards once the door is done. */
 function showDoorReward(door, newSideQuests = []) {
   const xp = Object.assign(document.createElement("span"), { className: "door-done-xp" });
   const lines = [...codeRewardLines(door?.reward), ...newSideQuests.map((quest) => `Nytt sidequest: ${quest.text}`)];
   const textItems = lines.map((text) => Object.assign(document.createElement("span"), { className: "door-done-item", textContent: text }));
-  element("door-done").replaceChildren(xp, ...textItems, ...rewardItems(door?.reward).map(rewardItem));
+  const prize = door?.reward?.prize?.image ? [prizeItem(door.reward.prize)] : [];
+  element("door-done").replaceChildren(xp, ...textItems, ...rewardItems(door?.reward).map(rewardItem), ...prize);
   showDoorXp(0);
 }
 
