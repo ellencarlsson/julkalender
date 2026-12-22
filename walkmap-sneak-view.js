@@ -10,13 +10,16 @@ import { createSneakSound } from "./sneak-sound.js";
 import { placeThought } from "./walkmap-letter-view.js";
 import { addEnding } from "./walkmap-sneak-ending-view.js";
 import { ENDING_STEPS, readEnding } from "./lib/walkmap-sneak-ending.js";
-import { CAR_SIGHT_HALF_ANGLE, CAR_SIGHT_RANGE, SIGHT_HALF_ANGLE, SIGHT_RANGE, bikeInReach, readFlat, sees, walkerAt } from "./lib/walkmap-sneak.js";
+import { CAR_SIGHT_HALF_ANGLE, CAR_SIGHT_RANGE, SIGHT_HALF_ANGLE, SIGHT_RANGE, bikeInReach, readFlat, reviveKey, sees, walkerAt } from "./lib/walkmap-sneak.js";
+import { chokladbollIcon } from "./task-ui.js";
 
 const WALK_SPEED = 26;
 const CAR_SPEED = 70;
 const CAR_COLOURS = ["#b33a3a", "#3a5fb3", "#e0e0e0", "#3a3a3a"];
 const FRAME_SECONDS = 0.22;
 const SAFE_SECONDS = 2;
+// After eating a chokladboll Haris stays where he was seen, so he needs a little longer to get away.
+const REVIVE_SAFE_SECONDS = 4;
 const NIGHT = "rgba(6, 10, 32, 0.8)";
 const HARIS_LIGHT = 46;
 const MESSAGE_SECONDS = 3.5;
@@ -83,14 +86,39 @@ function puncture(sneak, index) {
   save(sneak).catch(() => showMessage(sneak, "Kunde inte spara. Försök igen."));
 }
 
-/** Seen: the bikes are mended, Haris is sent back to where he began and nobody can see him for a moment. */
+const seenBy = (by) => (by === "car" ? "En bil såg dig!" : "Någon såg dig!");
+
+/** Seen: with a chokladboll left the player may eat it and carry on, otherwise it is back to the start. */
 function caught(sneak, by) {
+  if ((sneak.progress.hintBalance?.() ?? 0) < 1) return startOver(sneak, by);
+  sneak.deciding = by;
+  sneak.choiceText.textContent = `${seenBy(by)} Vill du äta upp en chokladboll och börja om härifrån, med de cyklar du redan har punkterat?`;
+  sneak.message.hidden = true;
+  sneak.choice.hidden = false;
+}
+
+async function revive(sneak) {
+  sneak.choice.hidden = true;
+  try {
+    await sneak.progress.useHint(reviveKey(sneak.key, (key) => sneak.progress.isWordRevealed?.(key) ?? false));
+  } catch {
+    return startOver(sneak, sneak.deciding);
+  }
+  sneak.deciding = null;
+  sneak.safeUntil = sneak.time + REVIVE_SAFE_SECONDS;
+  showMessage(sneak, "Mums! Du fortsätter härifrån. Smit iväg innan någon ser dig igen!");
+}
+
+/** Every bike is mended, Haris is sent back to where he began and nobody can see him for a moment. */
+function startOver(sneak, by) {
+  sneak.choice.hidden = true;
+  sneak.deciding = null;
   sneak.flat = [];
   sneak.safeUntil = sneak.time + SAFE_SECONDS;
   sneak.moveHaris(sneak.start);
   sneak.still = null;
   renderCount(sneak);
-  showMessage(sneak, `${by === "car" ? "En bil såg dig!" : "Någon såg dig!"} Alla cyklar är lagade igen. Börja om från början.`);
+  showMessage(sneak, `${seenBy(by)} Alla cyklar är lagade igen. Börja om från början.`);
   save(sneak).catch(() => {});
 }
 
@@ -98,6 +126,7 @@ function update(sneak, position, seconds, isWalkable) {
   sneak.time += seconds;
   sneak.frame = Math.floor(sneak.time / FRAME_SECONDS) % 2;
   if (allFlat(sneak)) return sneak.ending?.update(position);
+  if (sneak.deciding) return;
   const by = sneak.time >= sneak.safeUntil ? spotter(sneak, position, isWalkable) : null;
   if (by) return caught(sneak, by);
   sneak.still = standStill(sneak.still, position, performance.now());
@@ -198,6 +227,22 @@ function addSound(sneak, field) {
 
 const HOW_TO = "Stå still bredvid en cykel för att punktera den. Ingen får se dig!";
 
+/** The question asked when Haris is seen and a chokladboll could let him carry on. */
+function addChoice(sneak, field) {
+  sneak.choice = Object.assign(element("div", "walkmap-choice"), { hidden: true });
+  sneak.choice.setAttribute("role", "dialog");
+  sneak.choiceText = element("p", "walkmap-choice-text");
+  const answer = (label, onClick) => {
+    const control = Object.assign(element("button", "walkmap-choice-button", label), { type: "button" });
+    control.addEventListener("click", (event) => (event.stopPropagation(), onClick()));
+    return control;
+  };
+  const buttons = element("div", "walkmap-choice-buttons");
+  buttons.append(answer("Ja", () => revive(sneak)), answer("Nej", () => startOver(sneak, sneak.deciding)));
+  sneak.choice.append(chokladbollIcon(), sneak.choiceText, buttons);
+  field.append(sneak.choice);
+}
+
 function endingFor(sneak, field, ending) {
   const steps = sneak.progress.isCompleted(sneak.key) ? ENDING_STEPS : readEnding(sneak.progress.crosswordEntries?.(sneak.key));
   const keep = () => save(sneak).catch(() => showMessage(sneak, "Kunde inte spara. Försök igen."));
@@ -254,6 +299,7 @@ export function addSneak({ field, task, key, progress, card, moveHaris, getPosit
   sneak.count = element("p", "walkmap-sneak-count");
   field.append(sneak.count, sneak.message);
   addSound(sneak, field);
+  addChoice(sneak, field);
   if (task.sneak.ending) sneak.ending = endingFor(sneak, field, task.sneak.ending);
   addIntro(sneak, field, task.sneak.intro);
   renderCount(sneak);

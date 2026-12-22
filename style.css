@@ -4652,6 +4652,56 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   font-weight: 700;
 }
 
+/* Door 24: eat a chokladboll to carry on where Haris was seen. */
+.walkmap-choice {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  width: min(20rem, 86%);
+  transform: translate(-50%, -50%);
+  padding: 1rem 1.1rem;
+  border-radius: 0.6rem;
+  background: #fbf7ec;
+  color: #2b2118;
+  text-align: center;
+  text-shadow: none;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+.walkmap-choice[hidden] {
+  display: none;
+}
+
+.walkmap-choice .cb-icon {
+  width: 3rem;
+  height: 3rem;
+}
+
+.walkmap-choice-text {
+  margin: 0.4rem 0 0.9rem;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.walkmap-choice-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 0.8rem;
+}
+
+.walkmap-choice-button {
+  min-width: 5rem;
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: #2b2118;
+  color: #fbf7ec;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .walkmap-position {
   position: absolute;
   top: 3.2rem;

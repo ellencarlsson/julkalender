@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BIKE_REACH, CAR_SIGHT_HALF_ANGLE, CAR_SIGHT_RANGE, SIGHT_RANGE, bikeInReach, readFlat, routeLength, sees, walkerAt } from "../lib/walkmap-sneak.js";
+import { BIKE_REACH, CAR_SIGHT_HALF_ANGLE, CAR_SIGHT_RANGE, SIGHT_RANGE, bikeInReach, readFlat, reviveKey, routeLength, sees, walkerAt } from "../lib/walkmap-sneak.js";
 
 const route = [[0, 0], [100, 0], [100, 50]];
 
@@ -42,4 +42,10 @@ test("only a bike that is close and still whole can be punctured", () => {
 test("saved punctured bikes keep only known bike numbers", () => {
   assert.deepEqual(readFlat(["0", "2", "2", "7", "x"], 3), [0, 2]);
   assert.deepEqual(readFlat(null, 3), []);
+});
+
+test("each chokladboll eaten to carry on uses a new key (#426)", () => {
+  const used = new Set(["24-k|fortsatt-0", "24-k|fortsatt-1"]);
+  assert.equal(reviveKey("24-k", (key) => used.has(key)), "24-k|fortsatt-2");
+  assert.equal(reviveKey("24-k", () => false), "24-k|fortsatt-0");
 });
