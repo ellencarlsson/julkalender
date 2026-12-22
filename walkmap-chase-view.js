@@ -36,7 +36,7 @@ function runOfficer(chase, position, seconds) {
 
 function runRunners(chase, position, seconds) {
   chase.runners = chase.runners.map((runner) => {
-    const next = runnerStep(runner.position, position, RUNNER_SPEED * seconds, chase.isWalkable);
+    const next = runnerStep(runner.position, position, (chase.config.runnerSpeed ?? RUNNER_SPEED) * seconds, chase.isWalkable);
     const moved = { x: next.x - runner.position.x, y: next.y - runner.position.y };
     return { position: next, facing: facingFor(moved, runner.facing), moving: Boolean(moved.x || moved.y) };
   });
@@ -104,7 +104,7 @@ function draw(chase, context, camera) {
 
 /**
  * options: { config, from: [x, y], moveHaris(position), isWalkable(x, y), say(text) } where config is
- * { seen, caught, delay?, speed?, runners?: [[x, y], ...], cars?: [{ route: [[x, y], ...], speed?, offset? }] }.
+ * { seen, caught, delay?, speed?, runnerSpeed?, runners?: [[x, y], ...], cars?: [{ route: [[x, y], ...], speed?, offset? }] }.
  * Everyone shows up after the delay. The chase puts Haris at from on its first update.
  * Returns: { update(position, seconds), people(), draw(context, camera) } for the map's game loop.
  */
