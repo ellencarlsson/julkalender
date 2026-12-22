@@ -388,7 +388,10 @@ function chaseErrors(chase) {
   if (chase === undefined) return [];
   const isPositive = (value) => value === undefined || (Number.isFinite(value) && value > 0);
   const ok = isNonEmptyString(chase?.seen) && isNonEmptyString(chase.caught) && isPositive(chase.delay) && isPositive(chase.speed);
-  return ok ? [] : ["outfit.chase must be { seen, caught, delay?, speed? }"];
+  const runners = chase?.runners === undefined || (Array.isArray(chase.runners) && chase.runners.every(isMapPoint));
+  const isCar = (car) => Array.isArray(car?.route) && car.route.length >= 2 && car.route.every(isMapPoint) && isPositive(car.speed) && (car.offset === undefined || Number.isFinite(car.offset));
+  const cars = chase?.cars === undefined || (Array.isArray(chase.cars) && chase.cars.every(isCar));
+  return ok && runners && cars ? [] : ["outfit.chase must be { seen, caught, delay?, speed?, runners?, cars? }"];
 }
 
 function validateOutfit(outfit) {
