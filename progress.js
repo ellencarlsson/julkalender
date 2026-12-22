@@ -96,7 +96,7 @@ function hintMethods(ref, completedSideQuests, revealedWords, correctWords) {
   };
 }
 
-/** TEST_RESET_DOOR: deletes one door's progress for the signed-in user. */
+/** Deletes one door's progress for the signed-in user: "Starta om luckan" after door 24, and TEST_RESET_DOOR. */
 function resetMethod(ref, completed, crosswords, correctWords, revealed, found) {
   return async function resetDoor(number, door) {
     const plan = doorResetPlan(number, door, correctWords);
@@ -139,6 +139,19 @@ function calendarTestMethods(ref, completed, crosswords, correctWords, revealed)
   };
 }
 
+/** Restarting doors opens up for good once door 24 is finished, so restarting door 24 itself keeps it open. */
+function replayMethods(ref, data) {
+  let allowed = data?.canReplay === true;
+  return {
+    canReplay: () => allowed,
+    async allowReplay() {
+      if (allowed) return;
+      await setDoc(ref, { canReplay: true }, { merge: true });
+      allowed = true;
+    },
+  };
+}
+
 export async function loadProgress(db, uid) {
   const ref = doc(db, "users", uid);
   const snapshot = await getDoc(ref);
@@ -151,6 +164,7 @@ export async function loadProgress(db, uid) {
     ...hintMethods(ref, sideQuests, revealed, correctWords),
     ...foundChokladbollMethods(ref, found),
     resetDoor: resetMethod(ref, completed, crosswords, correctWords, revealed, found),
+    ...replayMethods(ref, data),
     ...calendarTestMethods(ref, completed, crosswords, correctWords, revealed),
   };
 }

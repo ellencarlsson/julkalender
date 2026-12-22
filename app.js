@@ -8,8 +8,9 @@ import {
   signOut,
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
-import { markDoor, showDoorContent, showDoorLoading, showDoorXp } from "./door-view.js";
-import { doorXp } from "./lib/level.js";
+import { markDoor, showDoorContent, showDoorLoading, showDoorXp, showRestartButton } from "./door-view.js";
+import { doorXp, isDoorCompleted } from "./lib/level.js";
+import { DOOR_COUNT } from "./lib/unlock-time.js";
 import { discardPendingCrossword } from "./crossword-view.js";
 import { renderBackpack } from "./backpack-view.js";
 import { createDoorReader } from "./doors.js";
@@ -45,6 +46,7 @@ const levels = createLevelTracker({
     showSideQuestsIfOpen();
     renderBackpack(progress && collectRewards(loadedDoors, progress));
     updateOpenDoorXp(loadedDoors, progress);
+    unlockReplayAfterLastDoor(loadedDoors, progress);
   },
 });
 const hints = createHintTracker();
@@ -68,6 +70,17 @@ async function resetSideQuests() {
   await loadedProgress.resetSideQuests();
   hints.refresh();
   openSideQuests();
+}
+
+// The open door's restart action, so its button can appear the moment door 24 is finished.
+let openRestart = null;
+
+/** Finishing door 24 opens "Starta om luckan" under every door, for good. */
+function unlockReplayAfterLastDoor(loadedDoors, progress) {
+  if (!progress || progress.canReplay() || !isDoorCompleted(DOOR_COUNT, new Map(loadedDoors).get(DOOR_COUNT), progress)) return;
+  progress.allowReplay().then(() => {
+    if (openRestart && parseRoute(location.hash).door === openRestart.number) showRestartButton(openRestart.number, openRestart.restart);
+  }, () => {});
 }
 
 /** Keeps the open door's XP beside its title in step with every task, word or digit completed. */
@@ -135,27 +148,32 @@ function withLevelUpdates(progress) {
   };
 }
 
-/** Shows the new level, hints and backpack after a test tool changed progress behind the views' backs. */
-function refreshAfterTestTool() {
+/** Shows the new level, hints and backpack after a door was restarted or a test tool changed progress. */
+function refreshAfterReset() {
   hideLevelUp();
   levels.refresh();
   hints.refresh();
 }
 
+const thenReopen = (number, change) => async () => {
+  await change();
+  refreshAfterReset();
+  openDoor(number);
+};
+
+/** Clears the signed-in user's progress in one door and opens it fresh: "Starta om luckan" and TEST_RESET_DOOR. */
+function restartDoor(number, door, progress) {
+  return thenReopen(number, () => {
+    doorResetPlan(number, door, []).crosswords.forEach(discardPendingCrossword);
+    return progress.resetDoor(number, door);
+  });
+}
+
 /** TEST_RESET_DOOR / TEST_COMPLETE_DOOR: clear or finish the signed-in user's own progress in one door. */
 function doorTestTools(number, door, progress) {
-  const tasks = doorResetPlan(number, door, []);
-  const thenReopen = (change) => async () => {
-    await change();
-    refreshAfterTestTool();
-    openDoor(number);
-  };
   return {
-    onReset: thenReopen(() => {
-      tasks.crosswords.forEach(discardPendingCrossword);
-      return progress.resetDoor(number, door);
-    }),
-    onComplete: thenReopen(() => progress.completeTasks(tasks.tasks)),
+    onReset: restartDoor(number, door, progress),
+    onComplete: thenReopen(number, () => progress.completeTasks(doorResetPlan(number, door, []).tasks)),
   };
 }
 
@@ -164,14 +182,14 @@ async function resetCalendar() {
   const [results, progress] = await Promise.all([doors.readAllDoors(), progressReady]);
   calendarTaskKeys(results).forEach(discardPendingCrossword);
   await progress.resetCalendar();
-  refreshAfterTestTool();
+  refreshAfterReset();
 }
 
 /** TEST_COMPLETE_CALENDAR: marks every task in every readable door as done. */
 async function completeCalendar() {
   const [results, progress] = await Promise.all([doors.readAllDoors(), progressReady]);
   await progress.completeTasks(calendarTaskKeys(results));
-  refreshAfterTestTool();
+  refreshAfterReset();
 }
 
 function showCalendarTestTools() {
@@ -195,11 +213,13 @@ async function openDoor(number) {
     markDoor(number, result.state);
     levels.setDoor(number, result);
     const testTools = result.door && isAdminUser(user) && doorTestTools(number, result.door, progress);
+    const restart = result.door ? restartDoor(number, result.door, progress) : null;
+    openRestart = restart && { number, restart };
     if (parseRoute(location.hash).door === number) showDoorContent(number, result, {
       ...withLevelUpdates(progress),
       leaderboard: createLeaderboard(db, user),
       newSideQuests: sideQuestsFromDoor(hints.sideQuests(), number),
-    }, testTools);
+    }, testTools, progress.canReplay?.() ? restart : null);
   } catch {
     progressReady = startProgressLoad(user.uid);
     if (parseRoute(location.hash).door === number) showDoorContent(number, { state: DOOR_STATE.ERROR });

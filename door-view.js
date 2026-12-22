@@ -204,6 +204,26 @@ export function showDoorLoading() {
   showMessage(STATE_MESSAGES.loading);
 }
 
+const RESTART_QUESTION = (number) => `Vill du starta om lucka ${number}? Allt du har gjort i luckan försvinner, så att du kan göra den igen från början.`;
+
+/** "Starta om luckan" below the door, once door 24 is done; asks first, then clears the door so it can be played again. */
+export function showRestartButton(number, restart) {
+  const tools = element("door-tools");
+  if (tools.querySelector(".restart-door")) return;
+  const button = Object.assign(document.createElement("button"), { type: "button", className: "restart-door small", textContent: "Starta om luckan" });
+  button.addEventListener("click", async () => {
+    if (!confirm(RESTART_QUESTION(number))) return;
+    button.disabled = true;
+    try {
+      await restart();
+    } catch {
+      button.textContent = "Det gick inte. Försök igen.";
+      button.disabled = false;
+    }
+  });
+  tools.prepend(button);
+}
+
 /** TEST_RESET_DOOR / TEST_COMPLETE_DOOR: buttons that clear or finish the player's own progress in this door. */
 function doorTestButtons(number, { onReset, onComplete }) {
   return [
@@ -220,6 +240,7 @@ function doorTestButtons(number, { onReset, onComplete }) {
  *   result: { state, door } from the door reader.
  *   progress: { isCompleted(key), complete(key) } for the signed-in user.
  *   testTools: { onReset, onComplete } for the TEST_RESET_DOOR and TEST_COMPLETE_DOOR buttons.
+ *   restart: clears the door for "Starta om luckan", or null while that button is not available.
  */
 function rewardItem({ name, image, emoji }) {
   const item = Object.assign(document.createElement("span"), { className: "door-done-item" });
@@ -255,7 +276,7 @@ export function showDoorXp(xp) {
   box.querySelector(".door-done-xp")?.replaceChildren(`+${rounded} XP`);
 }
 
-export function showDoorContent(number, { state, door }, progress, testTools) {
+export function showDoorContent(number, { state, door }, progress, testTools, restart = null) {
   element("door-tools").replaceChildren();
   showDoorReward(state === DOOR_STATE.OPEN ? door : null, progress?.newSideQuests);
   if (state === DOOR_STATE.LOCKED) return showLocked(number);
@@ -264,4 +285,5 @@ export function showDoorContent(number, { state, door }, progress, testTools) {
   showDoorXp(doorXp(number, door, progress));
   // TEST_RESET_DOOR / TEST_COMPLETE_DOOR: kept below the parchment so they do not look like part of the door.
   if (testTools) element("door-tools").append(...doorTestButtons(number, testTools));
+  if (restart) showRestartButton(number, restart);
 }

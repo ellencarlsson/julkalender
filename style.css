@@ -454,6 +454,11 @@ button.small {
 
 
 /* TEST_RESET_DOOR */
+.restart-door {
+  align-self: center;
+  margin-top: 1rem;
+}
+
 .reset-door {
   align-self: center;
   margin-top: 1rem;
