@@ -4,6 +4,7 @@
  * drive the streets. If any of them catches Haris, he starts over at that spot.
  */
 import { createChaseSound } from "./chase-sound.js";
+import { wakeOnGestures } from "./sound-kit.js";
 import { HERO_COLOURS, HERO_FRAMES } from "./lib/hero-sprite.js";
 import { extendTrail, facingFor } from "./lib/walkmap.js";
 import { CHASE_DELAY, CHASE_SPEED, POLICE_CAR_HALF_ANGLE, POLICE_CAR_RANGE, carSees, chaseStep, isCaught, policeCarAt, runnerStep, RUNNER_SPEED } from "./lib/walkmap-chase.js";
@@ -79,8 +80,8 @@ function addSound(chase) {
     event.stopPropagation();
     chase.soundButton.textContent = chase.sound.toggleMute() ? SOUND_LABELS.off : SOUND_LABELS.on;
   });
-  // Browsers only play sound after a tap or key press, so each one wakes the music up if it should be playing.
-  ["pointerdown", "keydown"].forEach((type) => chase.field.addEventListener(type, () => chase.on && !chase.ended && chase.sound.start()));
+  // Gestures before the police show up already unlock sound, so the music can start the moment they do.
+  wakeOnGestures(chase.field, () => chase.on && !chase.ended && chase.sound.start());
 }
 
 function end(chase) {
