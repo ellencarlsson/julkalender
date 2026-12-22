@@ -17,8 +17,8 @@ const GUIDE_SECONDS = 8;
 const THOUGHT_SECONDS = 9;
 const GUIDE_SPEED = 30;
 const GUIDE_FRAME_SECONDS = 0.22;
-// Haris's pixel figure in a white T-shirt, bare arms, light brown hair and jeans.
-const GUIDE_COLOURS = { ...HERO_COLOURS, H: "#7a5532", h: "#9a7048", J: "#f5f5f5", W: "#e8bf98", P: "#34466e" };
+// Haris's pixel figure in a white T-shirt, bare arms, black hair and jeans.
+const GUIDE_COLOURS = { ...HERO_COLOURS, H: "#111111", h: "#2a2a2a", J: "#f5f5f5", W: "#e8bf98", P: "#34466e" };
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text !== undefined && { textContent: text }) });
 
