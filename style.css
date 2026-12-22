@@ -1856,6 +1856,12 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   text-align: center;
 }
 
+#view-door .door-done-prize img {
+  width: 6rem;
+  height: auto;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+
 /* The XP shows as soon as the door has given any; the reward item only once every task is done. */
 #view-door .door-done:not([data-xp="0"]) {
   display: flex;
@@ -1911,6 +1917,11 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
     height: 1.1rem;
     font-size: 0.95rem;
     line-height: 1.1rem;
+  }
+
+  #view-door .door-done-prize img {
+    width: 3.3rem;
+    height: auto;
   }
 }
 
