@@ -1,7 +1,7 @@
 /** Tests for the outfit mission on the walkable map. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arrivedHome, atTip, gotTip, isDressed, isOn, metGuide, outfitHintSteps, outfitShare, pieceAt, pieceHintKey, readGot } from "../lib/walkmap-outfit.js";
+import { arrivedHome, atTip, gotTip, isDressed, isOn, listedPieces, metGuide, outfitHintSteps, outfitShare, pieceAt, pieceHintKey, readGot } from "../lib/walkmap-outfit.js";
 
 const items = [
   { id: "mossa", have: true },
@@ -19,6 +19,11 @@ test("a piece is on when owned from the start or got", () => {
   assert.equal(isOn(items[0], []), true);
   assert.equal(isOn(items[1], []), false);
   assert.equal(isOn(items[1], ["mask"]), true);
+});
+
+test("the list shows only pieces on, unless missing ones are shown too", () => {
+  assert.deepEqual(listedPieces(items, ["mask"], false).map((item) => item.id), ["mossa", "mask"]);
+  assert.deepEqual(listedPieces(items, ["mask"], true).map((item) => item.id), ["mossa", "mask", "troja", "skor"]);
 });
 
 test("standing at a place gives its nearest missing piece, never one already got", () => {
