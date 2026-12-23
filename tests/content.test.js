@@ -368,7 +368,10 @@ test("a walkable map may hold an outfit mission of owned and found pieces", () =
   assert.deepEqual(validateDoor(door({ intro: "Plan", done: "Klar", home, items })), []);
   assert.match(validateDoor(door({ intro: "Plan", home, items })).join(), /intro and done/);
   assert.match(validateDoor(door({ intro: "Plan", done: "Klar", items })).join(), /outfit.home must be/);
-  assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items: [{ ...items[1], at: undefined }] })).join(), /have: true or at/);
+  assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items: [{ ...items[1], at: undefined }] })).join(), /have: true, wardrobe: true or at/);
+  const closet = [{ ...items[0], have: undefined, wardrobe: true }, items[1]];
+  assert.deepEqual(validateDoor(door({ intro: "Plan", done: "Klar", home, items: closet, wardrobe: { message: "Hittade" } })), []);
+  assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items: closet })).join(), /outfit.wardrobe/);
   assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items: [items[0], items[0]] })).join(), /unique/);
   assert.deepEqual(validateDoor(door({ intro: "Plan", done: "Klar", home, items, hints: [{ piece: "skor", text: "Små skor" }] })), []);
   assert.match(validateDoor(door({ intro: "Plan", done: "Klar", home, items, hints: [{ piece: "mossa", text: "Har den" }] })).join(), /outfit.hints must be/);

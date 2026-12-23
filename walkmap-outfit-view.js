@@ -10,7 +10,7 @@ import { HERO_COLOURS, HERO_FRAMES } from "./lib/hero-sprite.js";
 import { facingFor } from "./lib/walkmap.js";
 import { standStill } from "./lib/walkmap-quest.js";
 import { walkerAt } from "./lib/walkmap-sneak.js";
-import { GUIDE_REACH, GUIDE_ROW, HOME_ROW, TIP_ROW, arrivedHome, atTip, gotTip, isDressed, isHome, isOn, listedPieces, metGuide, outfitHintSteps, pieceAt, readGot } from "./lib/walkmap-outfit.js";
+import { GUIDE_REACH, GUIDE_ROW, HOME_ROW, TIP_ROW, arrivedHome, atTip, atWardrobe, gotTip, isDressed, isHome, isOn, listedPieces, metGuide, outfitHintSteps, pieceAt, readGot, wardrobeLeft } from "./lib/walkmap-outfit.js";
 import { createQuizHint } from "./quiz-hint.js";
 
 const MESSAGE_SECONDS = 4;
@@ -62,15 +62,26 @@ async function save(mission) {
   mission.card.classList.add("task--done");
 }
 
-function getPiece(mission, item) {
-  mission.got = [...mission.got, item.id];
+function getPieces(mission, ids, message) {
+  mission.got = [...mission.got, ...ids];
   renderList(mission);
-  showMessage(mission, item.message);
+  showMessage(mission, message);
   if (isDressed(mission.items, mission.got)) {
     think(mission, mission.outfit.done);
     mission.hint?.remove();
   }
   save(mission).catch(() => showMessage(mission, "Kunde inte spara. Försök igen."));
+}
+
+function openWardrobe(mission) {
+  const ids = wardrobeLeft(mission.items, mission.got).map((item) => item.id);
+  if (ids.length > 0) getPieces(mission, ids, mission.outfit.wardrobe.message);
+}
+
+function wardrobeButton(mission) {
+  const button = Object.assign(element("button", "walkmap-knock", "Rota i garderoben"), { type: "button", hidden: true });
+  button.addEventListener("click", () => openWardrobe(mission));
+  return button;
 }
 
 function comeHome(mission) {
@@ -113,7 +124,7 @@ const needsChase = (mission) => !!mission.outfit.chase && !mission.home && isDre
 /** Once the last piece is got the police come after Haris; reaching home gets away, no standing still needed. */
 function runChase(mission, position, seconds) {
   const last = mission.items.find((item) => item.id === mission.got.at(-1));
-  mission.chase ??= createChase({ ...mission.chaseOptions, field: mission.field, config: mission.outfit.chase, from: last.at, say: (text) => showMessage(mission, text) });
+  mission.chase ??= createChase({ ...mission.chaseOptions, field: mission.field, config: mission.outfit.chase, from: last.at ?? mission.outfit.home.at, say: (text) => showMessage(mission, text) });
   mission.chase.update(position, seconds);
   if (!arrivedHome(mission.outfit, mission.got, mission.home, position)) return;
   mission.chase.end();
@@ -122,13 +133,14 @@ function runChase(mission, position, seconds) {
 }
 
 function update(mission, position, seconds) {
+  mission.wardrobeButton.hidden = !atWardrobe(mission.outfit, mission.got, position);
   if (mission.outfit.guide) meetGuide(mission, position);
   if (needsChase(mission)) return runChase(mission, position, seconds);
   mission.still = standStill(mission.still, position, performance.now());
   if (!mission.still.fire) return;
   if (arrivedHome(mission.outfit, mission.got, mission.home, position)) return comeHome(mission);
   const item = pieceAt(mission.items, mission.got, position, { guide: mission.met, tip: mission.tipped });
-  if (item) return getPiece(mission, item);
+  if (item) return getPieces(mission, [item.id], item.message);
   if (atTip(mission.outfit.tip, mission.met || !mission.outfit.guide, position)) hearTip(mission);
 }
 
@@ -142,11 +154,12 @@ function outfitHint(mission, task) {
 
 /**
  * options: { field, task, key, progress, card, getPosition, moveHaris, isWalkable } where task.outfit is { intro, done, home, items, showMissing? }, showMissing
- * lists missing pieces greyed instead of hiding them, home
+ * lists missing pieces greyed instead of hiding them, wardrobe
+ * (needed when an item has wardrobe: true) is { message } for the button at home that gets those pieces, home
  * is { at: [x, y], thought }, hints (optional) is [{ piece, text }] for the chokladboll, guide (optional) is
  * { route: [[x, y], ...], says, speed? }, tip (optional) is { at: [x, y], says } heard after the guide, chase (optional) is
  * { seen, caught, delay?, speed?, runners?, cars? } for police after Haris from the last piece to home, and each
- * item is { id, name, image } with have: true when Haris owns it from the start, otherwise at: [x, y], place and
+ * item is { id, name, image } with have: true when Haris owns it from the start, wardrobe: true when he gets it at home, otherwise at: [x, y], place and
  * message for where he gets it, and afterGuide or afterTip: true when it can only be found after meeting the guide or hearing the tip.
  * Returns: { update(position, seconds), drawMarks(context, camera), people(), hint } for the map's game loop; people() gives
  * the guide and police to draw, and hint is the chokladboll element to show with the map, or null.
@@ -165,7 +178,8 @@ export function addOutfit({ field, task, key, progress, card, getPosition, moveH
   mission.message.setAttribute("role", "status");
   mission.thought = Object.assign(element("p", "walkmap-thought"), { hidden: true });
   mission.thought.setAttribute("role", "status");
-  field.append(mission.list, mission.message, mission.thought);
+  mission.wardrobeButton = wardrobeButton(mission);
+  field.append(mission.list, mission.message, mission.thought, mission.wardrobeButton);
   renderList(mission);
   if (mission.got.length === 0 && !progress.isCompleted(key)) think(mission, task.outfit.intro);
   mission.hint = outfitHint(mission, task);

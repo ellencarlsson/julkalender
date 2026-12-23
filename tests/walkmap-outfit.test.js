@@ -1,7 +1,7 @@
 /** Tests for the outfit mission on the walkable map. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arrivedHome, atTip, gotTip, isDressed, isOn, listedPieces, metGuide, outfitHintSteps, outfitShare, pieceAt, pieceHintKey, readGot } from "../lib/walkmap-outfit.js";
+import { arrivedHome, atTip, gotTip, isDressed, atWardrobe, isOn, listedPieces, wardrobeLeft, metGuide, outfitHintSteps, outfitShare, pieceAt, pieceHintKey, readGot } from "../lib/walkmap-outfit.js";
 
 const items = [
   { id: "mossa", have: true },
@@ -24,6 +24,17 @@ test("a piece is on when owned from the start or got", () => {
 test("the list shows only pieces on, unless missing ones are shown too", () => {
   assert.deepEqual(listedPieces(items, ["mask"], false).map((item) => item.id), ["mossa", "mask"]);
   assert.deepEqual(listedPieces(items, ["mask"], true).map((item) => item.id), ["mossa", "mask", "troja", "skor"]);
+});
+
+test("the wardrobe at home gives its pieces once, and never through standing still", () => {
+  const closet = [{ id: "mossa", wardrobe: true }, items[1]];
+  const outfit = { home: { at: [10, 10] }, items: closet };
+  assert.equal(atWardrobe(outfit, [], { x: 12, y: 10 }), true);
+  assert.equal(atWardrobe(outfit, [], { x: 200, y: 10 }), false);
+  assert.equal(atWardrobe(outfit, ["mossa"], { x: 12, y: 10 }), false);
+  assert.deepEqual(wardrobeLeft(closet, []).map((item) => item.id), ["mossa"]);
+  assert.deepEqual(readGot(closet, ["mossa"]), ["mossa"]);
+  assert.equal(pieceAt(closet, [], { x: 10, y: 10 }), null);
 });
 
 test("standing at a place gives its nearest missing piece, never one already got", () => {
