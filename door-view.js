@@ -264,7 +264,9 @@ function showDoorReward(door, newSideQuests = []) {
   const lines = [...codeRewardLines(door?.reward), ...newSideQuests.map((quest) => `Nytt sidequest: ${quest.text}`)];
   const textItems = lines.map((text) => Object.assign(document.createElement("span"), { className: "door-done-item", textContent: text }));
   const prize = door?.reward?.prize?.image ? [prizeItem(door.reward.prize)] : [];
-  element("door-done").replaceChildren(xp, ...textItems, ...rewardItems(door?.reward).map(rewardItem), ...prize);
+  const rewards = Object.assign(document.createElement("span"), { className: "door-done-rewards" });
+  rewards.append(...textItems, ...rewardItems(door?.reward).map(rewardItem), ...prize);
+  element("door-done").replaceChildren(xp, rewards);
   showDoorXp(0);
 }
 

@@ -1872,12 +1872,26 @@ body:has(:is(#view-door, #view-sidequests, #view-backpack):not([hidden]))::befor
   display: flex;
 }
 
-#view-door .door-done .door-done-item {
+#view-door .door-done .door-done-item,
+#view-door .door-done .door-done-rewards {
   display: none;
 }
 
 #view-door:has(.task):not(:has(.task:not(.task--done))) .door-done .door-done-item {
   display: inline-flex;
+}
+
+/* Several rewards read as one comma-separated line, wrapping where it does not fit (#436). */
+#view-door:has(.task):not(:has(.task:not(.task--done))) .door-done .door-done-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.35rem;
+}
+
+.door-done-rewards > .door-done-item:not(:last-child)::after {
+  content: ",";
+  margin-left: -0.25rem;
 }
 
 /* In the top-left corner, stacked: the XP on top, the item below it (#240: also on phones). */
