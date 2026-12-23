@@ -1,8 +1,8 @@
 /**
  * The outfit mission on the walkable map (doors 22 and 23): Haris wakes up with a plan, works out where to get each
  * missing piece (no signs show where), and stands still outside each place to get it. A guide walking a route may
- * tell where some pieces are, which can only be found after meeting him. A list on the map shows only the pieces
- * he has, each ticked; with everything he walks home, which ends the door.
+ * tell where some pieces are, which can only be found after meeting him. A list on the map shows the pieces
+ * he has, each ticked, and where the door opts in the missing ones greyed; with everything he walks home, which ends the door.
  */
 import { createChase } from "./walkmap-chase-view.js";
 import { placeThought } from "./walkmap-letter-view.js";
@@ -10,7 +10,7 @@ import { HERO_COLOURS, HERO_FRAMES } from "./lib/hero-sprite.js";
 import { facingFor } from "./lib/walkmap.js";
 import { standStill } from "./lib/walkmap-quest.js";
 import { walkerAt } from "./lib/walkmap-sneak.js";
-import { GUIDE_REACH, GUIDE_ROW, HOME_ROW, TIP_ROW, arrivedHome, atTip, gotTip, isDressed, isHome, isOn, metGuide, outfitHintSteps, pieceAt, readGot } from "./lib/walkmap-outfit.js";
+import { GUIDE_REACH, GUIDE_ROW, HOME_ROW, TIP_ROW, arrivedHome, atTip, gotTip, isDressed, isHome, isOn, listedPieces, metGuide, outfitHintSteps, pieceAt, readGot } from "./lib/walkmap-outfit.js";
 import { createQuizHint } from "./quiz-hint.js";
 
 const MESSAGE_SECONDS = 4;
@@ -38,17 +38,18 @@ function think(mission, text) {
   mission.thoughtTimer = setTimeout(() => (mission.thought.hidden = true), THOUGHT_SECONDS * 1000);
 }
 
-function pieceRow(item) {
-  const row = element("li", "walkmap-outfit-piece");
+function pieceRow(item, on) {
+  const row = element("li", on ? "walkmap-outfit-piece" : "walkmap-outfit-piece walkmap-outfit-piece--missing");
   const picture = Object.assign(element("img", "walkmap-outfit-image"), { src: item.image, alt: item.name, draggable: false });
-  row.append(picture, element("span", "walkmap-outfit-tick", "✓"));
+  row.append(picture);
+  if (on) row.append(element("span", "walkmap-outfit-tick", "✓"));
   return row;
 }
 
-// Missing pieces stay out of the list, so it never tells what is left to find.
+// Missing pieces stay out of the list unless the door opts in, so by default it never tells what is left to find.
 function renderList(mission) {
-  const shown = mission.items.filter((item) => isOn(item, mission.got));
-  mission.list.replaceChildren(...shown.map(pieceRow));
+  const shown = listedPieces(mission.items, mission.got, mission.outfit.showMissing);
+  mission.list.replaceChildren(...shown.map((item) => pieceRow(item, isOn(item, mission.got))));
   mission.list.hidden = shown.length === 0;
 }
 
@@ -140,7 +141,8 @@ function outfitHint(mission, task) {
 }
 
 /**
- * options: { field, task, key, progress, card, getPosition, moveHaris, isWalkable } where task.outfit is { intro, done, home, items }, home
+ * options: { field, task, key, progress, card, getPosition, moveHaris, isWalkable } where task.outfit is { intro, done, home, items, showMissing? }, showMissing
+ * lists missing pieces greyed instead of hiding them, home
  * is { at: [x, y], thought }, hints (optional) is [{ piece, text }] for the chokladboll, guide (optional) is
  * { route: [[x, y], ...], says, speed? }, tip (optional) is { at: [x, y], says } heard after the guide, chase (optional) is
  * { seen, caught, delay?, speed?, runners?, cars? } for police after Haris from the last piece to home, and each
