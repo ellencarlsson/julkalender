@@ -365,8 +365,8 @@ function validateWalkmap(task) {
 function outfitItemErrors(item, index) {
   const where = `outfit.items[${index}]`;
   if (!(isPlainObject(item) && [item.id, item.name].every(isNonEmptyString) && IMAGE_PATH.test(item.image ?? ""))) return [`${where} needs id, name and image`];
-  if (item.have === true) return [];
-  return isMapPoint(item.at) && [item.place, item.message].every(isNonEmptyString) ? [] : [`${where} needs have: true or at: [x, y], place and message`];
+  if (item.have === true || item.wardrobe === true) return [];
+  return isMapPoint(item.at) && [item.place, item.message].every(isNonEmptyString) ? [] : [`${where} needs have: true, wardrobe: true or at: [x, y], place and message`];
 }
 
 function guideErrors(outfit) {
@@ -376,6 +376,11 @@ function guideErrors(outfit) {
   const route = Array.isArray(guide?.route) && guide.route.length >= 2 && guide.route.every(isMapPoint);
   const speed = guide?.speed === undefined || (Number.isFinite(guide.speed) && guide.speed > 0);
   return route && speed && isNonEmptyString(guide.says) ? [] : ["outfit.guide must be { route: [[x, y], ...], says, speed? }"];
+}
+
+function wardrobeErrors(outfit) {
+  if (!outfit.items.some((item) => item?.wardrobe === true)) return [];
+  return isNonEmptyString(outfit.wardrobe?.message) ? [] : ["wardrobe: true needs an outfit.wardrobe { message }"];
 }
 
 function tipErrors(outfit) {
@@ -403,7 +408,7 @@ function validateOutfit(outfit) {
   const toGet = new Set(outfit.items.filter((item) => item?.have !== true).map((item) => item?.id));
   const validHint = (hint) => isPlainObject(hint) && toGet.has(hint.piece) && isNonEmptyString(hint.text);
   const hintErrors = outfit.hints === undefined || (Array.isArray(outfit.hints) && outfit.hints.every(validHint)) ? [] : ["outfit.hints must be [{ piece, text }] for pieces to get"];
-  return duplicates.concat(hintErrors, outfit.items.flatMap(outfitItemErrors), guideErrors(outfit), tipErrors(outfit), chaseErrors(outfit.chase));
+  return duplicates.concat(hintErrors, outfit.items.flatMap(outfitItemErrors), guideErrors(outfit), tipErrors(outfit), wardrobeErrors(outfit), chaseErrors(outfit.chase));
 }
 
 function validateLetter({ letter, shop, home }) {
