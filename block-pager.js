@@ -34,8 +34,6 @@ export function blockPager(cards, titles) {
   nav.append(prev, title, next);
   let index = 0;
   const show = (to) => {
-    // A hidden card stays in the page, so it is told to stop anything it is playing.
-    if (to !== index) cards[index].dispatchEvent(new CustomEvent("block-hidden"));
     index = to;
     cards.forEach((card, i) => (card.hidden = i !== index));
     title.textContent = titles[index] || `${index + 1}/${cards.length}`;
