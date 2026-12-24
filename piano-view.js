@@ -1,8 +1,8 @@
 /**
  * Piano for a quiz: keys A-L (or tapping the keys) play notes, shown by their note or chord name. Once
- * the whole melody is played it replays the player's own presses on repeat until Paus or Starta om.
+ * the whole melody is played the real song plays with its accompaniment on repeat until Paus or Starta om.
  */
-import { accompanimentTimeline, chordTones, isChord, melodyNotes, melodyTimeline, nameForToken, noteFrequency, pianoKeys, pressNote, replayTimeline, stepRows, tokenForKey } from "./lib/piano.js";
+import { accompanimentTimeline, chordTones, isChord, melodyNotes, melodyTimeline, nameForToken, noteFrequency, pianoKeys, pieceLength, pressNote, stepRows, tokenForKey } from "./lib/piano.js";
 
 const MESSAGES = {
   start: "Tryck på tangenterna i den här ordningen:",
@@ -14,7 +14,8 @@ const LOOP_GAP_S = 1.5;
 const PLAYBACK_DELAY_S = 0.4;
 const MIN_TONE_S = 0.4;
 const MELODY_VOLUME = 0.3;
-const ACCOMPANIMENT_VOLUME = 0.1;
+// Loud enough to carry the song, which makes it easier to recognise.
+const ACCOMPANIMENT_VOLUME = 0.18;
 // Overtone strengths of a struck string: the fundamental, then ever weaker harmonics.
 const HARMONICS = [0, 1, 0.55, 0.32, 0.22, 0.14, 0.09, 0.06, 0.04];
 // Two strings per note, a few cents apart, give the slow shimmer of a real piano.
@@ -102,12 +103,14 @@ function stopReplay(ctx) {
   ctx.pause.textContent = "Spela";
 }
 
-/** One round of the player's own presses, then the next round, until stopped or the piano is gone. */
+// Timers rather than one scheduled piece, so Paus can stop the round halfway.
+const scheduleTones = (timeline, volume) => timeline.map(({ note, start, length }) => setTimeout(() => playTone(note, 0, length, volume), start * 1000));
+
+/** One round of the real song with its accompaniment, then the next, until stopped or the piano is gone. */
 function replayRound(ctx) {
   if (!ctx.root.isConnected) return stopReplay(ctx);
-  const { notes, length } = replayTimeline(ctx.presses);
-  ctx.timers = notes.map(({ note, start }) => setTimeout(() => sound(note), start * 1000));
-  ctx.timers.push(setTimeout(() => replayRound(ctx), (length + LOOP_GAP_S) * 1000));
+  ctx.timers = [...scheduleTones(melodyTimeline(ctx.piano), MELODY_VOLUME), ...scheduleTones(accompanimentTimeline(ctx.piano), ACCOMPANIMENT_VOLUME)];
+  ctx.timers.push(setTimeout(() => replayRound(ctx), (pieceLength(ctx.piano) + LOOP_GAP_S) * 1000));
   ctx.pause.textContent = "Paus";
 }
 
@@ -118,7 +121,7 @@ function togglePause(ctx) {
 
 function restart(ctx) {
   stopReplay(ctx);
-  Object.assign(ctx, { index: 0, done: false, presses: [] });
+  Object.assign(ctx, { index: 0, done: false });
   ctx.pause.hidden = true;
   ctx.status.textContent = "";
   showProgress(ctx);
@@ -136,7 +139,6 @@ function onNote(ctx, note) {
   const result = ctx.done ? null : pressNote(ctx.notes, ctx.index, note);
   ctx.keys.get(note)?.animate([{ background: "#e8c33a" }, { background: "" }], { duration: 250 });
   if (!result) return;
-  if (!result.wrong) ctx.presses.push({ note, at: performance.now() });
   ctx.index = result.index;
   ctx.status.textContent = result.wrong ? MESSAGES.wrong : "";
   showProgress(ctx);
@@ -172,7 +174,7 @@ function listenToKeyboard(ctx) {
 }
 
 function createContext(piano) {
-  const ctx = { piano, layout: pianoKeys(piano), notes: melodyNotes(piano), index: 0, done: false, keys: new Map(), presses: [], timers: [] };
+  const ctx = { piano, layout: pianoKeys(piano), notes: melodyNotes(piano), index: 0, done: false, keys: new Map(), timers: [] };
   ctx.root = element("div", "piano");
   // A rest starts a new line of keys, one line per phrase of the song.
   ctx.stepRows = stepRows(piano).map((token) =>
