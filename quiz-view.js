@@ -76,7 +76,7 @@ async function submitAnswer(ctx) {
   // Started before saving, while the click still counts: browsers only allow sound right after one.
   if (ctx.task.piano) {
     ctx.card.querySelector(".piano")?.stopReplay?.();
-    ctx.stopMelody = playMelody(ctx.task.piano);
+    playMelody(ctx.task.piano);
   }
   if (ctx.button) ctx.button.disabled = true;
   ctx.status.textContent = "Sparar…";
@@ -90,14 +90,6 @@ async function submitAnswer(ctx) {
     if (ctx.button) ctx.button.disabled = false;
     ctx.status.textContent = "Kunde inte spara. Försök igen.";
   }
-}
-
-/** A paged door hides the card it leaves, so its song would otherwise keep playing. */
-function stopSongWhenHidden(ctx) {
-  ctx.card?.addEventListener("block-hidden", () => {
-    ctx.card.querySelector(".piano")?.stopReplay?.();
-    ctx.stopMelody?.();
-  });
 }
 
 /** A question that is one of several in its door shows the XP it just gave; a whole door says +100 XP itself. */
@@ -191,7 +183,6 @@ export function createQuiz({ task, key, progress, card, xp }) {
     submitAnswer(ctx);
   });
   if (task.tiles) checkWhenFilled(ctx);
-  if (task.piano) stopSongWhenHidden(ctx);
   const hint = createQuizHint({ task, key, progress, onReveal: () => field.classList.remove("pt-hide-mass") });
   return [hint, task.piano ? createPiano(task.piano) : null, form].filter(Boolean);
 }
