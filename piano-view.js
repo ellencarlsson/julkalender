@@ -70,7 +70,7 @@ function pianoString(context, frequency, detune, at, end) {
 }
 
 /** A struck piano tone: two slightly detuned strings, a darkening filter and a hammer knock. */
-function playTone(note, start = 0, length = 0.5, volume = MELODY_VOLUME) {
+function playTone(note, start = 0, length = 0.5, volume = MELODY_VOLUME, destination = audioContext().destination) {
   const context = audioContext();
   const at = context.currentTime + start;
   const frequency = noteFrequency(note);
@@ -78,16 +78,25 @@ function playTone(note, start = 0, length = 0.5, volume = MELODY_VOLUME) {
   // Halved because the two strings add up.
   const ring = strikeEnvelope(gain, at, volume / 2, frequency);
   const filter = ringingFilter(context, at, frequency);
-  filter.connect(gain).connect(context.destination);
+  filter.connect(gain).connect(destination);
   const end = at + Math.max(length, MIN_TONE_S) + ring * 4;
   for (const detune of [-STRING_DETUNE_CENTS, STRING_DETUNE_CENTS]) pianoString(context, frequency, detune, at, end).connect(filter);
   hammer(context, at, volume, gain);
 }
 
-/** Plays the whole piece: the melody and, under it, the chords. */
+/** Schedules the melody and, under it, the chords; returns the bus they play through, so it can be cut off. */
+function playPiece(piano, delay) {
+  const bus = audioContext().createGain();
+  bus.connect(audioContext().destination);
+  for (const { note, start, length } of melodyTimeline(piano)) playTone(note, start + delay, length, MELODY_VOLUME, bus);
+  for (const { note, start, length } of accompanimentTimeline(piano)) playTone(note, start + delay, length, ACCOMPANIMENT_VOLUME, bus);
+  return bus;
+}
+
+/** Plays the whole piece once and returns a function that stops it. */
 export function playMelody(piano) {
-  for (const { note, start, length } of melodyTimeline(piano)) playTone(note, start + PLAYBACK_DELAY_S, length);
-  for (const { note, start, length } of accompanimentTimeline(piano)) playTone(note, start + PLAYBACK_DELAY_S, length, ACCOMPANIMENT_VOLUME);
+  const bus = playPiece(piano, PLAYBACK_DELAY_S);
+  return () => bus.disconnect();
 }
 
 function showProgress(ctx) {
@@ -100,17 +109,16 @@ const sound = (note) => (isChord(note) ? chordTones(note) : [note]).forEach((ton
 function stopReplay(ctx) {
   ctx.timers.forEach(clearTimeout);
   ctx.timers = [];
+  ctx.bus?.disconnect();
+  ctx.bus = null;
   ctx.pause.textContent = "Spela";
 }
-
-// Timers rather than one scheduled piece, so Paus can stop the round halfway.
-const scheduleTones = (timeline, volume) => timeline.map(({ note, start, length }) => setTimeout(() => playTone(note, 0, length, volume), start * 1000));
 
 /** One round of the real song with its accompaniment, then the next, until stopped or the piano is gone. */
 function replayRound(ctx) {
   if (!ctx.root.isConnected) return stopReplay(ctx);
-  ctx.timers = [...scheduleTones(melodyTimeline(ctx.piano), MELODY_VOLUME), ...scheduleTones(accompanimentTimeline(ctx.piano), ACCOMPANIMENT_VOLUME)];
-  ctx.timers.push(setTimeout(() => replayRound(ctx), (pieceLength(ctx.piano) + LOOP_GAP_S) * 1000));
+  ctx.bus = playPiece(ctx.piano, 0);
+  ctx.timers = [setTimeout(() => replayRound(ctx), (pieceLength(ctx.piano) + LOOP_GAP_S) * 1000)];
   ctx.pause.textContent = "Paus";
 }
 
