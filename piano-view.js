@@ -84,10 +84,18 @@ function playTone(note, start = 0, length = 0.5, volume = MELODY_VOLUME) {
   hammer(context, at, volume, gain);
 }
 
-/** Plays the whole piece: the melody and, under it, the chords. */
+// Timers rather than one scheduled piece, so the song can be stopped halfway.
+const scheduleTones = (timeline, volume, delay = 0) =>
+  timeline.map(({ note, start, length }) => setTimeout(() => playTone(note, 0, length, volume), (start + delay) * 1000));
+
+const schedulePiece = (piano, delay = 0) => [...scheduleTones(melodyTimeline(piano), MELODY_VOLUME, delay), ...scheduleTones(accompanimentTimeline(piano), ACCOMPANIMENT_VOLUME, delay)];
+
+/** Plays the whole piece, the melody and under it the chords, and returns a function that stops it. */
 export function playMelody(piano) {
-  for (const { note, start, length } of melodyTimeline(piano)) playTone(note, start + PLAYBACK_DELAY_S, length);
-  for (const { note, start, length } of accompanimentTimeline(piano)) playTone(note, start + PLAYBACK_DELAY_S, length, ACCOMPANIMENT_VOLUME);
+  // Made now, during the click: a context first made in a timer would stay silent.
+  audioContext();
+  const timers = schedulePiece(piano, PLAYBACK_DELAY_S);
+  return () => timers.forEach(clearTimeout);
 }
 
 function showProgress(ctx) {
@@ -103,13 +111,10 @@ function stopReplay(ctx) {
   ctx.pause.textContent = "Spela";
 }
 
-// Timers rather than one scheduled piece, so Paus can stop the round halfway.
-const scheduleTones = (timeline, volume) => timeline.map(({ note, start, length }) => setTimeout(() => playTone(note, 0, length, volume), start * 1000));
-
 /** One round of the real song with its accompaniment, then the next, until stopped or the piano is gone. */
 function replayRound(ctx) {
   if (!ctx.root.isConnected) return stopReplay(ctx);
-  ctx.timers = [...scheduleTones(melodyTimeline(ctx.piano), MELODY_VOLUME), ...scheduleTones(accompanimentTimeline(ctx.piano), ACCOMPANIMENT_VOLUME)];
+  ctx.timers = schedulePiece(ctx.piano);
   ctx.timers.push(setTimeout(() => replayRound(ctx), (pieceLength(ctx.piano) + LOOP_GAP_S) * 1000));
   ctx.pause.textContent = "Paus";
 }
