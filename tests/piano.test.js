@@ -1,7 +1,7 @@
 /** Tests for the piano quiz logic. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PIANO_NOTES, stepRows, accompanimentTimeline, chordTones, isChord, isPianoNote, pianoKeys, melodyNotes, noteFrequency, pressNote, melodyTimeline, nameForToken, replayTimeline } from "../lib/piano.js";
+import { PIANO_NOTES, stepRows, accompanimentTimeline, chordTones, isChord, isPianoNote, pianoKeys, melodyNotes, noteFrequency, pressNote, melodyTimeline, nameForToken, pieceLength } from "../lib/piano.js";
 
 test("the piano has the white notes D4 to C6 (#361, #363)", () => {
   assert.deepEqual(PIANO_NOTES.map((key) => key.note).join(" "), "D4 E4 F4 G4 A4 B4 C5 D5 E5 F5 G5 A5 B5 C6");
@@ -80,15 +80,8 @@ test("the keys to press keep chords as steps and only rests as line breaks", () 
   assert.deepEqual(stepRows({ tempo: 60, notes: [{ note: "F5", beats: 1 }, { rest: 1 }] }), ["F5", null]);
 });
 
-test("the replay keeps the player's own timing, starting at the first key (#360)", () => {
-  const presses = [{ note: "C5", at: 1000 }, { note: "D5", at: 1400 }, { note: "E5", at: 2150 }];
-  assert.deepEqual(replayTimeline(presses), {
-    notes: [{ note: "C5", start: 0 }, { note: "D5", start: 0.4 }, { note: "E5", start: 1.15 }],
-    length: 1.15,
-  });
-});
-
-test("a long pause while playing is shortened in the replay", () => {
-  const presses = [{ note: "C5", at: 0 }, { note: "D5", at: 20000 }];
-  assert.deepEqual(replayTimeline(presses).notes, [{ note: "C5", start: 0 }, { note: "D5", start: 2 }]);
+test("a piece lasts until its melody or its accompaniment ends, whichever is later (#437)", () => {
+  const melody = [{ note: "C5", beats: 1 }, { rest: 1 }];
+  assert.equal(pieceLength({ tempo: 60, notes: melody }), 2);
+  assert.equal(pieceLength({ tempo: 120, notes: melody, chords: [{ chord: "C", beats: 4 }, { chord: "G", beats: 2 }] }), 3);
 });
